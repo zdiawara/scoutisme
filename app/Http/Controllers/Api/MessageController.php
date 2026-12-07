@@ -49,27 +49,14 @@ class MessageController extends Controller
      */
     public function store(Request $request, MessageService $messageService, MailService $mailService)
     {
-        DB::beginTransaction();
+        $message = DB::transaction(fn () => $messageService->createFromCriteres($request->all()));
+        $mailService->send($message->objet, $message->contenu, $message->destinataires, $message->id);
 
-        try {
-            $message = $messageService->createFromCriteres($request->all());
-            $mailService->send($message->objet, $message->contenu, $message->destinataires);
-            DB::commit();
+        Log::info('Traitement du message via API terminé', [
+            'message_id' => $message->id,
+        ]);
 
-            Log::info('Message envoyé via API', [
-                'message_id' => $message->id,
-            ]);
-
-            return $message;
-        } catch (\Throwable $exception) {
-            DB::rollBack();
-
-            Log::error('Échec de l\'envoi du message via API', [
-                'message' => $exception->getMessage(),
-            ]);
-
-            throw $exception;
-        }
+        return $message;
     }
 
     /**

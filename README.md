@@ -232,9 +232,12 @@ Après récupération de changements, réinstaller les dépendances si les fichi
 | Session perdue ou réponse `401` | Utiliser toujours `localhost:8000` et vérifier `APP_URL`, les cookies et `SANCTUM_STATEFUL_DOMAINS`. |
 | Photos non accessibles | Exécuter `php artisan storage:link` et vérifier les permissions de `storage/` et `bootstrap/cache/`. |
 | Courriels non visibles | Vérifier Mailpit sur le port `8025` et les variables `MAIL_*`. Avec une queue asynchrone, vérifier aussi le worker. |
+| Rejets ou échecs d’envoi en masse | Vérifier le transport et les variables `MAIL_*`, puis consulter `storage/logs/` : les tentatives, les échecs par destinataire (adresse masquée) et le bilan de campagne y sont consignés. Le formulaire affiche aussi le nombre de messages acceptés et d’échecs. Chaque destinataire reçoit un message individuel avec jusqu’à trois tentatives. |
 | Modification de `.env` sans effet | Exécuter `php artisan optimize:clear`. |
 
 Pour les erreurs serveur, consulter les fichiers de `storage/logs/`. Pour le frontend, consulter la console et l’onglet Réseau du navigateur.
+
+En production, configurer `MAIL_FROM_ADDRESS` avec une adresse d’un domaine autorisé par le fournisseur d’envoi et vérifier l’authentification DNS du domaine (SPF, DKIM et, si disponible, DMARC). Tester la configuration sur un petit échantillon avant une campagne complète. Le succès consigné signifie que le transport a accepté le message ; le suivi des rebonds après acceptation dépend des webhooks du fournisseur.
 
 ## Déploiement
 

@@ -299,18 +299,24 @@ class PersonneController extends Controller
 
     public function envoyerMail(Request $request, MessageService $messageService, MailService $mailService)
     {
-        DB::beginTransaction();
-        $query = $this->buildSearchQuery($request->except(["mail", "page", "size"]))
-            ->select(['personnes.nom', 'personnes.prenom', 'personnes.email'])
-            ->whereNotNull('email');
+        $message = DB::transaction(function () use ($request, $messageService) {
+            $query = $this->buildSearchQuery($request->except(["mail", "page", "size"]))
+                ->select(['personnes.nom', 'personnes.prenom', 'personnes.email'])
+                ->whereNotNull('email');
 
-        $message = $messageService->create(array_merge($request->get('mail'), [
-            'destinataires' => $query->get()
-        ]));
+            return $messageService->create(array_merge($request->get('mail'), [
+                'destinataires' => $query->get()
+            ]));
+        });
 
-        $mailService->send($message->objet, $message->contenu, $message->destinataires);
-
-        DB::commit();
+        return [
+            'data' => $mailService->send(
+                $message->objet,
+                $message->contenu,
+                $message->destinataires,
+                $message->id
+            ),
+        ];
     }
 
 

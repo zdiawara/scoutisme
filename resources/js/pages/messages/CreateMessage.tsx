@@ -2,15 +2,35 @@ import { FC } from "react";
 import { MessageForm } from "./form";
 import { messageApi } from "api";
 import { messageConverter } from "./form/messageUtils";
+import { notifier } from "utils/notification";
 
 const CreateMessage: FC = () => {
-  const create = (input: any) => {
-    return messageApi.create(messageConverter.toBody(input));
+  const create = async (input: Parameters<typeof messageConverter.toBody>[0]) => {
+    const message = await messageApi.create<{
+      delivery_summary: { sent: number; failed: number };
+    }>(messageConverter.toBody(input));
+    const delivery = message?.delivery_summary;
+
+    if (!delivery) {
+      notifier.erreur("Le bilan de l’envoi n’a pas été renvoyé.");
+      return message;
+    }
+
+    const summary = `${delivery.sent} courriel(s) accepté(s), ${delivery.failed} échec(s).`;
+    if (delivery.failed > 0) {
+      notifier.erreur(summary);
+    } else {
+      notifier.succes(summary);
+    }
+
+    return message;
   };
+
   return (
     <MessageForm
       onSave={create}
       title="Envoyer un mail"
+      withNotification={false}
       defaultValues={{
         critere: {
           mode: "all",

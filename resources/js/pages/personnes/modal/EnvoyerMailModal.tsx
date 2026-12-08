@@ -6,6 +6,8 @@ import { TextEditor } from "pages/messages/form/TextEditor";
 import { messageSchema } from "pages/messages/form/messageUtils";
 import { FC } from "react";
 import { Alert, Col, Row } from "react-bootstrap";
+import { RequestParam } from "types/request.type";
+import { notifier } from "utils/notification";
 import { buildPerimetres } from "utils/functions";
 
 const Form: FC<WrapperV2Props> = (props) => {
@@ -43,7 +45,7 @@ const Form: FC<WrapperV2Props> = (props) => {
 const EnvoyerMailModalForm = withMutationForm(Form, messageSchema);
 
 type EnvoyerMailModalProps = {
-  filter: Record<string, any>;
+  filter: RequestParam;
   closeModal: () => void;
 };
 
@@ -52,8 +54,8 @@ export const EnvoyerMailModal: FC<EnvoyerMailModalProps> = ({ filter, closeModal
   const isAdmin = auth.userDroit?.isAdmin;
   const personne = auth.user?.personne;
 
-  const sendMail = (data: Record<string, any>) => {
-    const filterParams = { ...filter } as Record<string, any>;
+  const sendMail = (data: Record<string, unknown>) => {
+    const filterParams: RequestParam = { ...filter };
     if (!isAdmin && personne?.organisation?.id && !filterParams.organisationId) {
       filterParams.organisationId = personne?.organisation?.id;
       filterParams.perimetres = buildPerimetres(personne?.organisation?.nature.code).join(";");
@@ -67,5 +69,25 @@ export const EnvoyerMailModal: FC<EnvoyerMailModalProps> = ({ filter, closeModal
     );
   };
 
-  return <EnvoyerMailModalForm onSave={sendMail} title="Envoyer un mail" onSuccess={closeModal} onExit={closeModal} />;
+  const handleSuccess = (delivery?: { sent: number; failed: number }) => {
+    if (!delivery) {
+      notifier.erreur("Le bilan de l’envoi n’a pas été renvoyé.");
+      closeModal();
+      return;
+    }
+
+    const summary = `${delivery.sent} courriel(s) accepté(s), ${delivery.failed} échec(s).`;
+
+    if (delivery.failed > 0) {
+      notifier.erreur(summary);
+    } else {
+      notifier.succes(summary);
+    }
+
+    closeModal();
+  };
+
+  return (
+    <EnvoyerMailModalForm onSave={sendMail} title="Envoyer un mail" onSuccess={handleSuccess} onExit={closeModal} />
+  );
 };

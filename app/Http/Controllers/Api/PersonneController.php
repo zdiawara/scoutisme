@@ -309,7 +309,14 @@ class PersonneController extends Controller
             ]));
         });
 
-        $mailService->send($message->objet, $message->contenu, $message->destinataires, $message->id);
+        return [
+            'data' => $mailService->send(
+                $message->objet,
+                $message->contenu,
+                $message->destinataires,
+                $message->id
+            ),
+        ];
     }
 
 

@@ -12,21 +12,23 @@ class MailService
 
     public function send($titre, $content, array $destinataires, ?string $messageId = null): array
     {
+        $destinataires = $this->uniqueRecipients($destinataires);
         $result = [
             'total' => count($destinataires),
             'sent' => 0,
             'failed' => 0,
         ];
 
-        foreach ($destinataires as $destinataire) {
+        foreach ($destinataires as $index => $destinataire) {
             $email = is_array($destinataire) ? ($destinataire['email'] ?? null) : null;
 
-            if (!is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            if (! is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                 $result['failed']++;
 
                 Log::warning('Courriel ignoré : adresse destinataire invalide', [
                     'message_id' => $messageId,
-                    'destinataire_ref' => hash('sha256', serialize($destinataire)),
+                    'destinataire_index' => $index,
+                    'destinataire_type' => get_debug_type($destinataire),
                 ]);
 
                 continue;
@@ -39,6 +41,7 @@ class MailService
                 retry(self::MAX_ATTEMPTS, function () use (
                     &$attempt,
                     $destinataire,
+                    $index,
                     $email,
                     $titre,
                     $content,
@@ -49,7 +52,7 @@ class MailService
 
                     try {
                         Mail::html($content, function (\Illuminate\Mail\Message $messageBuilder) use ($destinataire, $email, $titre) {
-                            $nom = trim(($destinataire['nom'] ?? '') . ' ' . ($destinataire['prenom'] ?? ''));
+                            $nom = trim(($destinataire['nom'] ?? '').' '.($destinataire['prenom'] ?? ''));
 
                             $messageBuilder
                                 ->from(config('mail.from.address'), config('mail.from.name'))
@@ -60,6 +63,7 @@ class MailService
                         if ($attempt < self::MAX_ATTEMPTS) {
                             Log::warning('Échec temporaire d’envoi du courriel ; nouvelle tentative', [
                                 'message_id' => $messageId,
+                                'destinataire_index' => $index,
                                 'destinataire' => $destinataireMasque,
                                 'tentative' => $attempt,
                                 'nombre_tentatives' => self::MAX_ATTEMPTS,
@@ -75,6 +79,7 @@ class MailService
 
                 Log::info('Courriel accepté par le transport', [
                     'message_id' => $messageId,
+                    'destinataire_index' => $index,
                     'destinataire' => $destinataireMasque,
                     'tentatives' => $attempt,
                 ]);
@@ -83,6 +88,7 @@ class MailService
 
                 Log::error('Échec définitif d’envoi du courriel', [
                     'message_id' => $messageId,
+                    'destinataire_index' => $index,
                     'destinataire' => $destinataireMasque,
                     'tentatives' => $attempt,
                     'erreur' => $this->safeExceptionMessage($exception, $email),
@@ -104,11 +110,37 @@ class MailService
     {
         [$localPart, $domain] = explode('@', $email, 2);
 
-        return substr($localPart, 0, 1) . '***@' . $domain;
+        return substr($localPart, 0, 1).'***@'.$domain;
+    }
+
+    private function uniqueRecipients(array $destinataires): array
+    {
+        $seen = [];
+        $unique = [];
+
+        foreach ($destinataires as $destinataire) {
+            $email = is_array($destinataire) ? ($destinataire['email'] ?? null) : null;
+
+            if (! is_string($email)) {
+                $unique[] = $destinataire;
+
+                continue;
+            }
+
+            $key = 'email:'.$email;
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $unique[] = $destinataire;
+        }
+
+        return $unique;
     }
 
     private function safeExceptionMessage(Exception $exception, string $email): string
     {
-        return str_replace($email, $this->maskEmail($email), $exception->getMessage());
+        return str_ireplace($email, $this->maskEmail($email), $exception->getMessage());
     }
 }

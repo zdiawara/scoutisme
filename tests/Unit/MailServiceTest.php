@@ -14,7 +14,7 @@ class MailServiceTest extends TestCase
         Mail::shouldReceive('html')->twice();
         Log::shouldReceive('info')->times(3);
 
-        $result = (new MailService())->send('Objet', '<p>Contenu</p>', [
+        $result = (new MailService)->send('Objet', '<p>Contenu</p>', [
             ['email' => 'premier@example.test', 'nom' => 'Nom', 'prenom' => 'Un'],
             ['email' => 'second@example.test', 'nom' => 'Nom', 'prenom' => 'Deux'],
         ], 'message-id');
@@ -36,7 +36,7 @@ class MailServiceTest extends TestCase
         Log::shouldReceive('error')->once();
         Log::shouldReceive('info')->twice();
 
-        $result = (new MailService())->send('Objet', '<p>Contenu</p>', [
+        $result = (new MailService)->send('Objet', '<p>Contenu</p>', [
             ['email' => 'first@example.test'],
             ['email' => 'second@example.test'],
         ]);
@@ -50,10 +50,23 @@ class MailServiceTest extends TestCase
         Log::shouldReceive('warning')->once();
         Log::shouldReceive('info')->once();
 
-        $result = (new MailService())->send('Objet', '<p>Contenu</p>', [
+        $result = (new MailService)->send('Objet', '<p>Contenu</p>', [
             ['email' => 'not-an-email'],
         ]);
 
         $this->assertSame(['total' => 1, 'sent' => 0, 'failed' => 1], $result);
+    }
+
+    public function test_it_sends_a_duplicate_address_only_once(): void
+    {
+        Mail::shouldReceive('html')->once();
+        Log::shouldReceive('info')->twice();
+
+        $result = (new MailService)->send('Objet', '<p>Contenu</p>', [
+            ['email' => 'same@example.test', 'nom' => 'Nom', 'prenom' => 'Un'],
+            ['email' => 'same@example.test', 'nom' => 'Nom', 'prenom' => 'Un'],
+        ]);
+
+        $this->assertSame(['total' => 1, 'sent' => 1, 'failed' => 0], $result);
     }
 }

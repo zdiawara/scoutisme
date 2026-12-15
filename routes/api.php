@@ -86,6 +86,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::get('/stats/organisations/regions', [OrganisationStatController::class, 'statByRegion']);
     Route::get('/stats/organisations', [OrganisationStatController::class, 'countAll']);
     Route::get('/stats/scouts/regions', [PersonneStatController::class, 'statByRegion']);
+    Route::get('/stats/effectifs/general', [PersonneStatController::class, 'getEffectifGeneral']);
     Route::get('/stats/scouts/genres', [PersonneStatController::class, 'scoutByGenre']);
     Route::get('/stats/cotisations', [PersonneStatController::class, 'getStatCotisation']);
 

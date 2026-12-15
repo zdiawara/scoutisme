@@ -2,145 +2,98 @@
 
 namespace App\Http\Services;
 
-use Exception;
+use App\Jobs\SendMessageEmail;
+use App\Models\Message;
+use App\Models\MessageDelivery;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class MailService
 {
-    private const MAX_ATTEMPTS = 3;
-
-    public function send($titre, $content, array $destinataires, ?string $messageId = null): array
+    public function queueCampaign(Message $message): array
     {
-        $destinataires = $this->uniqueRecipients($destinataires);
-        $result = [
-            'total' => count($destinataires),
-            'sent' => 0,
-            'failed' => 0,
+        DB::transaction(function () use ($message) {
+            $seen = [];
+
+            foreach ($message->destinataires ?? [] as $recipient) {
+                $email = is_array($recipient) && is_string($recipient['email'] ?? null)
+                    ? trim($recipient['email'])
+                    : '';
+                $nom = is_array($recipient) && is_string($recipient['nom'] ?? null)
+                    ? $recipient['nom']
+                    : '';
+                $prenom = is_array($recipient) && is_string($recipient['prenom'] ?? null)
+                    ? $recipient['prenom']
+                    : '';
+                $name = trim($nom.' '.$prenom);
+                $valid = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+                $key = strtolower($email);
+
+                if ($valid && isset($seen[$key])) {
+                    continue;
+                }
+
+                if ($valid) {
+                    $seen[$key] = true;
+                }
+
+                $delivery = MessageDelivery::create([
+                    'message_id' => $message->id,
+                    'recipient_email' => $valid ? $email : null,
+                    'recipient_name' => $name !== '' ? $name : null,
+                    'status' => $valid ? 'queued' : 'failed',
+                    'last_error' => $valid ? null : 'Adresse destinataire invalide.',
+                ]);
+
+                if (! $valid) {
+                    Log::warning('Courriel ignoré : adresse destinataire invalide', [
+                        'message_id' => $message->id,
+                        'delivery_id' => $delivery->id,
+                    ]);
+
+                    continue;
+                }
+
+                SendMessageEmail::dispatch($delivery->id)->afterCommit();
+            }
+        });
+
+        $counts = MessageDelivery::query()
+            ->where('message_id', $message->id)
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN status IN ('queued', 'sending') THEN 1 ELSE 0 END) as queued")
+            ->selectRaw("SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) as sent")
+            ->selectRaw("SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed")
+            ->first();
+
+        $summary = [
+            'total' => (int) $counts->total,
+            'queued' => (int) $counts->queued,
+            'sent' => (int) $counts->sent,
+            'failed' => (int) $counts->failed,
         ];
 
-        foreach ($destinataires as $index => $destinataire) {
-            $email = is_array($destinataire) ? ($destinataire['email'] ?? null) : null;
-
-            if (! is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                $result['failed']++;
-
-                Log::warning('Courriel ignoré : adresse destinataire invalide', [
-                    'message_id' => $messageId,
-                    'destinataire_index' => $index,
-                    'destinataire_type' => get_debug_type($destinataire),
-                ]);
-
-                continue;
-            }
-
-            $destinataireMasque = $this->maskEmail($email);
-            $attempt = 0;
-
-            try {
-                retry(self::MAX_ATTEMPTS, function () use (
-                    &$attempt,
-                    $destinataire,
-                    $index,
-                    $email,
-                    $titre,
-                    $content,
-                    $messageId,
-                    $destinataireMasque
-                ) {
-                    $attempt++;
-
-                    try {
-                        Mail::html($content, function (\Illuminate\Mail\Message $messageBuilder) use ($destinataire, $email, $titre) {
-                            $nom = trim(($destinataire['nom'] ?? '').' '.($destinataire['prenom'] ?? ''));
-
-                            $messageBuilder
-                                ->from(config('mail.from.address'), config('mail.from.name'))
-                                ->to($email, $nom !== '' ? $nom : null)
-                                ->subject($titre);
-                        });
-                    } catch (Exception $exception) {
-                        if ($attempt < self::MAX_ATTEMPTS) {
-                            Log::warning('Échec temporaire d’envoi du courriel ; nouvelle tentative', [
-                                'message_id' => $messageId,
-                                'destinataire_index' => $index,
-                                'destinataire' => $destinataireMasque,
-                                'tentative' => $attempt,
-                                'nombre_tentatives' => self::MAX_ATTEMPTS,
-                                'erreur' => $this->safeExceptionMessage($exception, $email),
-                            ]);
-                        }
-
-                        throw $exception;
-                    }
-                }, 100);
-
-                $result['sent']++;
-
-                Log::info('Courriel accepté par le transport', [
-                    'message_id' => $messageId,
-                    'destinataire_index' => $index,
-                    'destinataire' => $destinataireMasque,
-                    'tentatives' => $attempt,
-                ]);
-            } catch (Exception $exception) {
-                $result['failed']++;
-
-                Log::error('Échec définitif d’envoi du courriel', [
-                    'message_id' => $messageId,
-                    'destinataire_index' => $index,
-                    'destinataire' => $destinataireMasque,
-                    'tentatives' => $attempt,
-                    'erreur' => $this->safeExceptionMessage($exception, $email),
-                ]);
-            }
-        }
-
-        Log::info('Envoi de campagne terminé', [
-            'message_id' => $messageId,
-            'total_destinataires' => $result['total'],
-            'envoyes' => $result['sent'],
-            'echecs' => $result['failed'],
+        Log::info('Campagne de courriels mise en traitement', [
+            'message_id' => $message->id,
+            'total_destinataires' => $summary['total'],
+            'en_attente' => $summary['queued'],
+            'envoyes' => $summary['sent'],
+            'echecs' => $summary['failed'],
         ]);
 
-        return $result;
+        return $summary;
     }
 
-    private function maskEmail(string $email): string
+    public function send(MessageDelivery $delivery): void
     {
-        [$localPart, $domain] = explode('@', $email, 2);
+        $message = $delivery->message;
 
-        return substr($localPart, 0, 1).'***@'.$domain;
-    }
-
-    private function uniqueRecipients(array $destinataires): array
-    {
-        $seen = [];
-        $unique = [];
-
-        foreach ($destinataires as $destinataire) {
-            $email = is_array($destinataire) ? ($destinataire['email'] ?? null) : null;
-
-            if (! is_string($email)) {
-                $unique[] = $destinataire;
-
-                continue;
-            }
-
-            $key = 'email:'.$email;
-            if (isset($seen[$key])) {
-                continue;
-            }
-
-            $seen[$key] = true;
-            $unique[] = $destinataire;
-        }
-
-        return $unique;
-    }
-
-    private function safeExceptionMessage(Exception $exception, string $email): string
-    {
-        return str_ireplace($email, $this->maskEmail($email), $exception->getMessage());
+        Mail::html($message->contenu, function (\Illuminate\Mail\Message $mail) use ($delivery, $message) {
+            $mail
+                ->from(config('mail.from.address'), config('mail.from.name'))
+                ->to($delivery->recipient_email, $delivery->recipient_name)
+                ->subject($message->objet);
+        });
     }
 }

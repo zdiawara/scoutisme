@@ -69,14 +69,14 @@ export const EnvoyerMailModal: FC<EnvoyerMailModalProps> = ({ filter, closeModal
     );
   };
 
-  const handleSuccess = (delivery?: { sent: number; failed: number }) => {
+  const handleSuccess = (delivery?: { total: number; queued: number; sent: number; failed: number }) => {
     if (!delivery) {
       notifier.erreur("Le bilan de l’envoi n’a pas été renvoyé.");
       closeModal();
       return;
     }
 
-    const summary = `${delivery.sent} courriel(s) accepté(s), ${delivery.failed} échec(s).`;
+    const summary = `${delivery.queued} en file, ${delivery.sent} envoyé(s), ${delivery.failed} échec(s).`;
 
     if (delivery.failed > 0) {
       notifier.erreur(summary);

@@ -62,7 +62,7 @@ SESSION_LIFETIME=120
 SESSION_DOMAIN=null
 SESSION_SECURE_COOKIE=false
 SANCTUM_STATEFUL_DOMAINS=localhost:8000
-QUEUE_CONNECTION=sync
+QUEUE_CONNECTION=database
 FILESYSTEM_DISK=public
 
 MAIL_MAILER=smtp
@@ -75,7 +75,7 @@ MAIL_FROM_ADDRESS=dev@example.test
 MAIL_FROM_NAME="Admin ASBF"
 ```
 
-Ces valeurs correspondent à un environnement local uniquement. Ne pas versionner `.env`. `APP_KEY` sera générée à l’étape suivante. Avec `QUEUE_CONNECTION=sync`, les tâches sont exécutées immédiatement, sans worker.
+Ces valeurs correspondent à un environnement local uniquement. Ne pas versionner `.env`. `APP_KEY` sera générée à l’étape suivante. La connexion `database` met les courriels en file ; le worker décrit plus bas doit être lancé pour les traiter.
 
 ### 2. Installer les dépendances
 
@@ -126,6 +126,12 @@ Dans un second terminal :
 
 ```bash
 npm run dev
+```
+
+Dans un troisième terminal :
+
+```bash
+php artisan queue:work database --queue=default --tries=3 --timeout=60
 ```
 
 Ouvrir **http://localhost:8000**. Vite utilise le port **4000** pour les ressources et le rechargement à chaud ; l’application se consulte sur le port Laravel. Les requêtes frontend utilisent des chemins relatifs, notamment `/api`.
@@ -212,7 +218,7 @@ Les alias d’import frontend (`api`, `components`, `pages`, etc.) sont déclar�
 | `php artisan optimize:clear` | Vider les caches Laravel, notamment après modification de `.env` |
 | `php artisan test` | Lancer les tests PHPUnit |
 | `./vendor/bin/pint --test` | Vérifier le style PHP sans modifier les fichiers |
-| `php artisan queue:work` | Traiter les tâches si une connexion de queue asynchrone est configurée |
+| `php artisan queue:work database --queue=default --tries=3 --timeout=60` | Traiter les courriels et autres tâches asynchrones |
 
 Avant de proposer une modification, compiler le frontend avec `npm run build` et lancer les tests PHP. Les tests actuels sont deux tests d’exemple ; ils ne couvrent pas les parcours métier. Le build Vite ne constitue pas une vérification complète des types TypeScript.
 
@@ -232,12 +238,20 @@ Après récupération de changements, réinstaller les dépendances si les fichi
 | Session perdue ou réponse `401` | Utiliser toujours `localhost:8000` et vérifier `APP_URL`, les cookies et `SANCTUM_STATEFUL_DOMAINS`. |
 | Photos non accessibles | Exécuter `php artisan storage:link` et vérifier les permissions de `storage/` et `bootstrap/cache/`. |
 | Courriels non visibles | Vérifier Mailpit sur le port `8025` et les variables `MAIL_*`. Avec une queue asynchrone, vérifier aussi le worker. |
-| Rejets ou échecs d’envoi en masse | Vérifier le transport et les variables `MAIL_*`, puis consulter `storage/logs/` : les tentatives, les échecs par destinataire (adresse masquée) et le bilan de campagne y sont consignés. Le formulaire affiche aussi le nombre de messages acceptés et d’échecs. Chaque destinataire reçoit un message individuel avec jusqu’à trois tentatives. |
+| Rejets ou échecs d’envoi en masse | Vérifier le transport et les variables `MAIL_*`, puis consulter `storage/logs/` et le bilan du message : les tâches, succès, échecs et tentatives sont suivis par destinataire. Un destinataire reçoit un message individuel. |
 | Modification de `.env` sans effet | Exécuter `php artisan optimize:clear`. |
 
 Pour les erreurs serveur, consulter les fichiers de `storage/logs/`. Pour le frontend, consulter la console et l’onglet Réseau du navigateur.
 
 En production, configurer `MAIL_FROM_ADDRESS` avec une adresse d’un domaine autorisé par le fournisseur d’envoi et vérifier l’authentification DNS du domaine (SPF, DKIM et, si disponible, DMARC). Tester la configuration sur un petit échantillon avant une campagne complète. Le succès consigné signifie que le transport a accepté le message ; le suivi des rebonds après acceptation dépend des webhooks du fournisseur.
+
+L’envoi en masse crée une tâche Laravel par destinataire et enregistre son état dans `message_deliveries`. En production, configurer `QUEUE_CONNECTION=database`, exécuter les migrations, puis maintenir un worker actif (par exemple avec Supervisor). Le délai SMTP par défaut est de 20 secondes, le délai maximal du job de 60 secondes et `retry_after` de la file de 90 secondes :
+
+```bash
+php artisan queue:work database --queue=default --tries=3 --timeout=60
+```
+
+Le formulaire confirme la mise en file ; les états `queued`, `sent` et `failed` sont accessibles dans le bilan du message. Les erreurs SMTP temporaires (codes 4xx ou erreurs de transport sans code) sont retentées après 60 puis 300 secondes. Les rejets SMTP 5xx et erreurs de configuration sont consignés comme échecs définitifs. Une coupure après acceptation SMTP mais avant l’enregistrement du succès peut entraîner un doublon lors d’une nouvelle tentative ; SMTP ne fournit pas de garantie générale d’envoi exactement une fois.
 
 ## Déploiement
 

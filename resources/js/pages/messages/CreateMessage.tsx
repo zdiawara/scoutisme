@@ -7,7 +7,7 @@ import { notifier } from "utils/notification";
 const CreateMessage: FC = () => {
   const create = async (input: Parameters<typeof messageConverter.toBody>[0]) => {
     const message = await messageApi.create<{
-      delivery_summary: { sent: number; failed: number };
+      delivery_summary: { total: number; queued: number; sent: number; failed: number };
     }>(messageConverter.toBody(input));
     const delivery = message?.delivery_summary;
 
@@ -16,7 +16,7 @@ const CreateMessage: FC = () => {
       return message;
     }
 
-    const summary = `${delivery.sent} courriel(s) accepté(s), ${delivery.failed} échec(s).`;
+    const summary = `${delivery.queued} en file, ${delivery.sent} envoyé(s), ${delivery.failed} échec(s).`;
     if (delivery.failed > 0) {
       notifier.erreur(summary);
     } else {

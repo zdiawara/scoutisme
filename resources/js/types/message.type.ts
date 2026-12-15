@@ -6,6 +6,12 @@ export type MessageResource = {
   destinataires: Array<DestinataireResource>;
   critere?: any;
   created_at: string;
+  delivery_summary?: {
+    total: number;
+    queued: number;
+    sent: number;
+    failed: number;
+  };
 };
 
 export type DestinataireResource = {

@@ -309,14 +309,7 @@ class PersonneController extends Controller
             ]));
         });
 
-        return [
-            'data' => $mailService->send(
-                $message->objet,
-                $message->contenu,
-                $message->destinataires,
-                $message->id
-            ),
-        ];
+        return ['data' => $mailService->queueCampaign($message)];
     }
 
 

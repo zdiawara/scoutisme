@@ -23,9 +23,10 @@ const ViewMessage = () => {
     setPage(pageSelected);
   };
 
-  const { data: message, isLoading } = useQuery({
+  const { data: message, isLoading } = useQuery<MessageResource, Error>({
     queryKey: [QUERY_KEY.messages, id],
     networkMode: "offlineFirst",
+    refetchInterval: (data) => (data?.delivery_summary?.queued ? 3000 : false),
     queryFn: ({ queryKey }) => {
       return messageApi.findById<MessageResource>(queryKey[1] as string);
     },

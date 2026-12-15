@@ -12,7 +12,7 @@ const ACTIONS = [
   {
     label: "Affecter",
     icon: "uil-link",
-    description: "Affecter la personne à une organisation",
+    description: "Affecter la personne à une structure ou à un organe",
     code: "affecter",
   },
   {

@@ -25,14 +25,14 @@ class Modules
                 'fonctionnalites' => [
                     ['nom' => 'Créer', 'code' => 'creer', 'description' => 'Créer et modifier un adulte dans le système'],
                     ['nom' => 'Consulter', 'code' => 'consulter', 'description' => "Consulter les détails d'un adulte"],
-                    ['nom' => 'Affecter', 'code' => 'affecter', 'description' => "Affecter un adulte dans une organisation"]
+                    ['nom' => 'Affecter', 'code' => 'affecter', 'description' => "Affecter un adulte dans une structure ou un organe"]
                 ]
             ],
         ]
     ];
 
     const MODULE_ORGANISATION =  [
-        "nom" => 'Organisations',
+        "nom" => 'Structures/Organes',
         'code' => 'organisations',
         'sous_modules' => [
             [
@@ -91,7 +91,7 @@ class Modules
                 'nom' => 'Paiements',
                 'code' => 'paiements',
                 'fonctionnalites' => [
-                    ['nom' => 'Créer', 'code' => 'creer', 'description' => "Créer et modifier les paiements des membres de son organisation"],
+                    ['nom' => 'Créer', 'code' => 'creer', 'description' => "Créer et modifier les paiements des membres de sa structure ou de son organe"],
                     ['nom' => 'Valider', 'code' => 'valider', 'description' => "Valider les paiements soumis"],
                     ['nom' => 'Rejeter', 'code' => 'rejeter', 'description' => "Rejeter les paiements quand ils ne sont pas recus"],
                     ['nom' => 'Consulter', 'code' => 'consulter', 'description' => "Consulter les paiements effectués"],
@@ -109,7 +109,7 @@ class Modules
                 'nom' => 'Mails',
                 'code' => 'mails',
                 'fonctionnalites' => [
-                    ['nom' => 'Envoyer mail', 'code' => 'envoyer', "description" => "Envoyer des mails aux membres de son organisation"],
+                    ['nom' => 'Envoyer mail', 'code' => 'envoyer', "description" => "Envoyer des mails aux membres de sa structure ou de son organe"],
                 ]
             ],
         ]

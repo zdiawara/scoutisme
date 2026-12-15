@@ -41,7 +41,7 @@ export const CreateAdulteModal: FC<CreateAdulteModalProps> = ({ closeModal, orga
     <AdulteForm
       onSave={ajouter}
       title="Ajouter un adulte"
-      subtitle={`Cette personne aura la fonction ${fonction.nom} dans l'organisation ${organisation.nom}`}
+      subtitle={`Cette personne aura la fonction ${fonction.nom} dans la structure ou l'organe ${organisation.nom}`}
       modalProps={{
         dialogClassName: "modal-90w",
         size: "xl",

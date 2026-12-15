@@ -108,8 +108,8 @@ export const PersonneFormInputs = () => {
             />
             <Card.Body>
               {/* <View.Header
-                label="Organisation"
-                description="La fonction occupée par la personne au sein d'une organisation"
+                label="Structure/Organe"
+                description="La fonction occupée par la personne au sein d'une structure ou d'un organe"
                 className="mb-3 mt-3"
                 icon={ICONS.organisation}
               />
@@ -117,7 +117,7 @@ export const PersonneFormInputs = () => {
                 <Col sm={4}>
                   <SelectOrganisation
                     name="attribution.organisation"
-                    label="Organisation"
+                    label="Structure/Organe"
                     isRequired
                     isClearable
                     requestParams={organisationParams}

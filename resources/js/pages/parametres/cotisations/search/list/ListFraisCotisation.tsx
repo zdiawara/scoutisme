@@ -20,7 +20,7 @@ const TYPES: Record<string, string> = {
 
 const PROFILS: Record<string, string> = {
   tous: "Tout le monde",
-  type_organisation: "Par type d'organisation",
+  type_organisation: "Par type de structure ou d'organe",
 };
 
 export const ListFraisCotisation: FC<Props> = ({ fraisCotisations, edit }) => {

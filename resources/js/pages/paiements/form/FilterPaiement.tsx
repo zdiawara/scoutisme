@@ -28,7 +28,7 @@ const FilterPaiementForm: FC = () => {
       </Col>
       {!userDroit?.hasOnlyPerimetreUnite() && (
         <Col xs={12}>
-          <SelectOrganisation name="organisation" label="Organisation" isClearable placeholder="" />
+          <SelectOrganisation name="organisation" label="Structure/Organe" isClearable placeholder="" />
         </Col>
       )}
       {!userDroit?.hasOnlyPerimetreUnite() && (

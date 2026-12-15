@@ -152,7 +152,7 @@ const FilterPersonneForm: FC = () => {
         <Col xs={12}>
           <SelectOrganisation
             name="organisation"
-            label="Organisation"
+            label="Structure/Organe"
             isClearable
             placeholder=""
             requestParams={{

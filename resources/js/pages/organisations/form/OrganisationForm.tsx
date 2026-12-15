@@ -53,7 +53,7 @@ const FormContainer: FC<WrapperProps> = ({
         <Card.Body>
           <View.Header
             {...Header.infoGenerale}
-            description="Informations générales de l'organisation"
+            description="Informations générales de la structure ou de l'organe"
             className="mb-4"
           />
           <Row className="g-3">
@@ -85,12 +85,7 @@ const FormContainer: FC<WrapperProps> = ({
               />
             </Col>
             <Col sm={4}>
-              <TextInput
-                name="nom"
-                label="Nom"
-                placeholder="Nom de l'organisation"
-                isRequired
-              />
+              <TextInput name="nom" label="Nom" placeholder="Nom de la structure ou de l'organe" isRequired />
             </Col>
             <Col sm={12}>
               <SelectOrganisation
@@ -107,7 +102,7 @@ const FormContainer: FC<WrapperProps> = ({
 
           <View.Header
             {...Header.adresse}
-            description="Ville et lieu de l'organisation"
+            description="Ville et lieu de la structure ou de l'organe"
             className="my-4"
           />
 

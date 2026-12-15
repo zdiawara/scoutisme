@@ -81,7 +81,7 @@ const RechercherOrganisation = () => {
 
   return (
     <>
-      <Header title="Organisations" />
+      <Header title="Structures/Organes" />
 
       <ListGroup className="mt-4">
         <SearchToolbar

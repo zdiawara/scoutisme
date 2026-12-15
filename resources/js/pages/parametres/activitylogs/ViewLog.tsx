@@ -8,6 +8,7 @@ import { useParams } from "react-router-dom";
 import { LogActivityResource } from "types/log-activity.type";
 import { QUERY_KEY } from "utils/constants";
 import { DateFormater } from "utils/DateUtils";
+import { formatActivityDescription } from "./activityLogUtils";
 
 const ViewLog: FC = () => {
   const logId = useParams().id!;
@@ -21,6 +22,13 @@ const ViewLog: FC = () => {
     return <span>chargement ...</span>;
   }
 
+  const logName =
+    log.log_name === "organisation"
+      ? "Structure/Organe"
+      : log.log_name === "typeOrganisation"
+      ? "Type de structure/organe"
+      : log.log_name;
+
   return (
     <>
       <Header title="Consulter log d'activité" />
@@ -29,10 +37,10 @@ const ViewLog: FC = () => {
         <ListGroup.Item>
           <Row className="g-3">
             <Col xs={12} sm={6}>
-              <View.Item label="Nom de la log">{log.log_name}</View.Item>
+              <View.Item label="Nom de la log">{logName}</View.Item>
             </Col>
             <Col xs={12} sm={6}>
-              <View.Item label="Description">{log.description}</View.Item>
+              <View.Item label="Description">{formatActivityDescription(log.description)}</View.Item>
             </Col>
             <Col xs={12} sm={6}>
               <View.Item label="Type evenement">{log.event}</View.Item>
@@ -57,7 +65,7 @@ const ViewLog: FC = () => {
               <View.Item label="Fonction">{personne.fonction?.nom}</View.Item>
             </Col>
             <Col xs={6}>
-              <View.Item label="Organisation">
+              <View.Item label="Structure/Organe">
                 {personne?.organisation && (
                   <Link
                     to={LINKS.organisations.view(personne.organisation.id)}

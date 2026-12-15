@@ -15,7 +15,7 @@ const PARAMETRES = [
       {
         title: "Fonctions",
         link: "/parametres/fonctions",
-        subtitle: "Gérer les fonctions occupées par les personnes au sein des organisations",
+        subtitle: "Gérer les fonctions occupées par les personnes au sein des structures et des organes",
         Icon: Icon.BriefcaseFill,
       },
       {

@@ -21,8 +21,7 @@ const Form: FC<WrapperProps> = (props) => {
       title={"Ajouter un membre"}
     >
       <Alert variant="info">
-        Ajouter un nouveau membre dans l'organe de direction de
-        l'organisation&nbsp;
+        Ajouter un nouveau membre dans l'organe de direction associé à la structure ou à l'organe&nbsp;
         <strong>Zama</strong>
       </Alert>
 

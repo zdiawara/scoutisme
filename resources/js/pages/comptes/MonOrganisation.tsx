@@ -10,7 +10,7 @@ const MonOrganisation = () => {
   }
   return (
     <Card className="mt-3" body>
-      Pas d'organisation à afficher
+      Pas de structure/organe à afficher
     </Card>
   );
 };

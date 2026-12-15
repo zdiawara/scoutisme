@@ -46,18 +46,18 @@ const COLUMNS = [
     ],
   },
   {
-    label: "Organisation",
+    label: "Structure/Organe",
     Icon: Icon.Building,
     children: [
       {
         name: "o_code",
         label: "Code",
-        description: "Identifiant unique de l'organisation",
+        description: "Identifiant unique de la structure/organe",
       },
       {
         name: "o_nom",
         label: "Nom",
-        description: "Nom de l'organisation",
+        description: "Nom de la structure/organe",
       },
       {
         name: "o_nature",

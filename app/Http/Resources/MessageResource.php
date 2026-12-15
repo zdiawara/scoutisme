@@ -14,11 +14,24 @@ class MessageResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return collect(parent::toArray($request))->except([])
-
+        $data = collect(parent::toArray($request))->except([])
             ->merge([
                 'createdBy' => new UserResource($this->whenLoaded('createdBy')),
-                'created_at' => date('Y-m-d H:i:s', strtotime($this->created_at))
-            ])->all();
+                'created_at' => date('Y-m-d H:i:s', strtotime($this->created_at)),
+            ]);
+
+        if (
+            array_key_exists('deliveries_total', $this->resource->getAttributes())
+            && $this->deliveries_total > 0
+        ) {
+            $data->put('delivery_summary', [
+                'total' => (int) $this->deliveries_total,
+                'queued' => (int) $this->deliveries_queued,
+                'sent' => (int) $this->deliveries_sent,
+                'failed' => (int) $this->deliveries_failed,
+            ]);
+        }
+
+        return $data->all();
     }
 }

@@ -6,6 +6,7 @@ use App\Traits\Audit;
 use EloquentFilter\Filterable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -25,6 +26,11 @@ class Message extends Model
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(MessageDelivery::class);
     }
 
     public function getActivitylogOptions(): LogOptions

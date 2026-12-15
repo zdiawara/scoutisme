@@ -151,9 +151,9 @@ class PersonneController extends Controller
             "p_lieu_naissance" => "Lieu naissance",
             "f_code" => "Code fonction",
             "f_nom" => "Nom fonction",
-            "o_code" => "Code organisation",
-            "o_nom" => "Nom organisation",
-            "o_nature" => "Nature organisation"
+            "o_code" => "Code structure/organe",
+            "o_nom" => "Nom structure/organe",
+            "o_nature" => "Nature structure/organe"
         ]);
 
         $callback = function () use ($personnes, $fields, $MAPPER) {

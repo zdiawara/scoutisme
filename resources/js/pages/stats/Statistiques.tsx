@@ -16,7 +16,7 @@ const StatEquipeNationale = () => {
       const uniteId = user?.personne?.organisation?.id;
       return <StatPourUnite uniteId={uniteId!} />;
     } else {
-      return <Alert className="mt-4">Statistiques en construction pour votre organisation.</Alert>;
+      return <Alert className="mt-4">Statistiques en construction pour votre structure ou votre organe.</Alert>;
     }
   };
   return (

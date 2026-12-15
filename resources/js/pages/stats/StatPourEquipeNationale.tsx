@@ -13,7 +13,7 @@ enum Page {
 
 const menus = [
   {
-    label: "Organisations",
+    label: "Structures/Organes",
     code: Page.organisation,
     Icon: Icon.Building,
   },

@@ -5,6 +5,7 @@ import { LINKS } from "utils/links";
 import * as Icon from "react-bootstrap-icons";
 import { LogActivityResource } from "types/log-activity.type";
 import { DateFormater } from "utils/DateUtils";
+import { formatActivityDescription } from "./activityLogUtils";
 
 type Props = {
   logs?: LogActivityResource[];
@@ -26,7 +27,7 @@ export const ListLog: FC<Props> = ({ logs }) => {
         >
           <div className="align-self-center">
             <Link to={`${LINKS.parametres.logs}/${log.id}`} className="fw-semibold text-black">
-              {log.description}
+              {formatActivityDescription(log.description)}
             </Link>
             <span className="fs-6 fw-light d-block">Par {log.causer?.name}</span>
             <div className="fs-6 text-muted fw-light">Le {DateFormater.toDateTextTime(log.created_at)}</div>

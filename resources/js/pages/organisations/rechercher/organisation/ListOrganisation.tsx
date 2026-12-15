@@ -9,7 +9,7 @@ type Props = {
 
 export const ListOrganisation: FC<Props> = ({ organisations }) => {
   if (!organisations?.length) {
-    return <ListGroup.Item className="fw-light text-center">Aucune organisation trouvée</ListGroup.Item>;
+    return <ListGroup.Item className="fw-light text-center">Aucune structure ni aucun organe trouvé</ListGroup.Item>;
   }
 
   return (

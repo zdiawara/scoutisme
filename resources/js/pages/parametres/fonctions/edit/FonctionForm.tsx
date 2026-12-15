@@ -30,7 +30,7 @@ const Form1: FC<WrapperV2Props> = (props) => {
             </Col>
             <Col sm={6}>
               <SelectTypeOrganisation
-                label="Type organisation"
+                label="Type de structure/organe"
                 name="type"
                 requestParams={{ nature_code: NATURE.national }}
                 isRequired

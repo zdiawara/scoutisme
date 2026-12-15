@@ -178,8 +178,8 @@ export const SousOrganisationModal: FC<SousOrganisationModalProps> = ({ closeMod
   return (
     <OrganisationMembreForm
       onSave={createSousOrganisation}
-      title="Ajouter une sous organisation"
-      subtitle={`La nouvelle sous organisation sera rattachée à ${organisation.nom}`}
+      title="Ajouter une sous-structure ou un organe"
+      subtitle={`La nouvelle structure ou le nouvel organe sera rattaché à ${organisation.nom}`}
       modalProps={{
         size: "lg",
         scrollable: true,

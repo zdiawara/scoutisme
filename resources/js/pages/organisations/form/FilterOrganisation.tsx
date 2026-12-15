@@ -7,11 +7,7 @@ const FilterOrganisationForm: FC = () => {
   return (
     <>
       <Col xs={12}>
-        <SelectTypeOrganisation
-          name="type"
-          label="Type organisation"
-          isClearable
-        />
+        <SelectTypeOrganisation name="type" label="Type de structure ou d'organe" isClearable />
       </Col>
 
       <Col xs={12}>

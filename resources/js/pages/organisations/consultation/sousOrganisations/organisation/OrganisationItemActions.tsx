@@ -14,13 +14,13 @@ type Props = {
 const ACTIONS = [
   {
     label: "Consulter",
-    description: "Voir la fiche de l'organisation",
+    description: "Voir la fiche de la structure ou de l'organe",
     code: "consulter",
     Icon: Icon.Eye,
   },
   {
     label: "Supprimer",
-    description: "Supprimer l'organisation",
+    description: "Supprimer la structure ou l'organe",
     code: "supprimer",
     Icon: Icon.Trash3,
   },

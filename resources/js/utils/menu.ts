@@ -15,7 +15,7 @@ const MON_PROFIL = {
 
 const MON_ORGANISATION = {
   code: "organisation",
-  label: "Mon organisation",
+  label: "Ma structure ou mon organe",
   url: LINKS.organisation.base,
   Icon: Icon.Building,
 };
@@ -31,7 +31,7 @@ export const MENU = [
   },
   {
     code: "organisations",
-    label: "Organisations",
+    label: "Structures/Organes",
     Icon: Icon.BuildingGear,
     url: LINKS.organisations.base,
   },

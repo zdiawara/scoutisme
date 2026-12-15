@@ -17,6 +17,32 @@ class PersonneStatService
         $this->typeOrganisationService = $typeOrganisationService;
     }
 
+    public function getEffectifGeneral(): array
+    {
+        $now = now();
+        $effectifs = DB::table('personnes')
+            ->whereNotNull('date_debut')
+            ->where('date_debut', '<=', $now)
+            ->where(function ($query) use ($now) {
+                $query->whereNull('date_fin')
+                    ->orWhere('date_fin', '>=', $now);
+            })
+            ->whereIn('type', ['scout', 'adulte'])
+            ->select('type')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('type')
+            ->pluck('total', 'type');
+
+        $adultes = (int) $effectifs->get('adulte', 0);
+        $scouts = (int) $effectifs->get('scout', 0);
+
+        return [
+            'adultes' => $adultes,
+            'total' => $adultes + $scouts,
+        ];
+    }
+
+
     public function getStatCotisationScoutByRegion()
     {
         $data = collect(DB::select("SELECT

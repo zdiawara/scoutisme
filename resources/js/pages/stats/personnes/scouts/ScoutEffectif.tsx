@@ -1,11 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { statApi } from "api";
 import { DashBoardWrapper } from "../../common";
-import { Button, Card, Col, Container, Row } from "react-bootstrap";
+import { Alert, Button, Card, Col, Container, Row } from "react-bootstrap";
 import { EffectifScoutList } from "./EffectifScoutList";
 import { useMemo } from "react";
 
 export const ScoutEffectifByRegion = () => {
+  const generalQuery = useQuery({
+    queryKey: ["dash_effectifs_generaux"],
+    queryFn: () => statApi.personnes.effectifGeneral(),
+  });
+
   const query = useQuery({
     queryKey: ["dash_scouts_regions"],
     networkMode: "offlineFirst",
@@ -29,17 +34,37 @@ export const ScoutEffectifByRegion = () => {
     );
   }, [query.data]);
 
-  if (query.isLoading) {
+  if (query.isError || generalQuery.isError) {
+    return <Alert variant="danger">Impossible de charger les statistiques des effectifs.</Alert>;
+  }
+
+  if (query.isLoading || generalQuery.isLoading) {
     return <span>Chargement ...</span>;
   }
 
-  if (!query.data?.data) {
-    return null;
+  if (!query.data?.data || !generalQuery.data) {
+    return <Alert variant="danger">Les statistiques des effectifs sont indisponibles.</Alert>;
   }
 
   return (
     <Container>
       <Row className="g-3 mb-3">
+        <Col xs={6} sm={3}>
+          <Card className="mb-0">
+            <Card.Body>
+              <h5 className="text-uppercase">Ressources Adultes</h5>
+              <div className="mt-2 fs-2">{generalQuery.data.adultes}</div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col xs={6} sm={3}>
+          <Card className="mb-0">
+            <Card.Body>
+              <h5 className="text-uppercase">Effectif total</h5>
+              <div className="mt-2 fs-2">{generalQuery.data.total}</div>
+            </Card.Body>
+          </Card>
+        </Col>
         {cumul.map((item) => (
           <Col xs={6} sm={3} key={item.code}>
             <Card className="mb-0">

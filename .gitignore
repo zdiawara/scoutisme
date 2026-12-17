@@ -110,6 +110,8 @@ public_html/storage
 public_html/hot
 
 storage/*.key
+/storage/backups/*
+!/storage/backups/.gitkeep
 .env
 Homestead.yaml
 Homestead.json

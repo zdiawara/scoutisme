@@ -12,6 +12,7 @@ use App\Http\Services\MailService;
 use App\Http\Services\MessageService;
 use App\Http\Services\PersonneService;
 use App\Http\Services\TransfertService;
+use App\Http\Services\StatAccessService;
 use App\Http\Services\UserService;
 use App\ModelFilters\PersonneFilter;
 use App\Models\Attribution;
@@ -27,13 +28,16 @@ class PersonneController extends Controller
 {
     private PersonneService $personneService;
     private $userService;
+    private StatAccessService $statAccessService;
 
     public function __construct(
         PersonneService $personneService,
-        UserService $userService
+        UserService $userService,
+        StatAccessService $statAccessService
     ) {
         $this->personneService = $personneService;
         $this->userService = $userService;
+        $this->statAccessService = $statAccessService;
     }
 
     /**
@@ -42,7 +46,8 @@ class PersonneController extends Controller
     public function index(Request $request)
     {
 
-        $query = $this->buildSearchQuery($request->all());
+        $params = $this->statAccessService->constrainOrganisationParams($request->all());
+        $query = $this->buildSearchQuery($params);
 
         $query = $this->addSorting($request, $query);
 
@@ -83,8 +88,10 @@ class PersonneController extends Controller
                 // Tenir compte d'une organisation et ses sous organisations
                 $query->where(function ($q) use ($organisationId, $perimetres) {
                     $q->where(function ($qb) use ($organisationId, $perimetres) {
-                        $qb->where(DB::raw("JSON_CONTAINS(JSON_EXTRACT(o.parents, '$[*].id') , '\"" . $organisationId . "\"')"), '=', 1)
-                            ->whereIn('enfant_nature.code', $perimetres);
+                        $qb->whereRaw(
+                            "JSON_CONTAINS(JSON_EXTRACT(o.parents, '$[*].id'), CONCAT('\"', ?, '\"')) = 1",
+                            [$organisationId]
+                        )->whereIn('enfant_nature.code', $perimetres);
                     })->orWhere('o.id', $organisationId);
                 });
             } else {
@@ -103,8 +110,8 @@ class PersonneController extends Controller
 
     public function exportPersonnes(Request $request)
     {
-
-        $query = $this->buildSearchQuery($request->all());
+        $params = $this->statAccessService->constrainOrganisationParams($request->all());
+        $query = $this->buildSearchQuery($params);
 
         $fields = collect(explode(";", $request->get('fields', "")));
 

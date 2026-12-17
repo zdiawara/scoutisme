@@ -49,13 +49,8 @@ class StatAccessService
     public function isAdmin(): bool
     {
         $user = $this->currentUser();
-        if (!$user) {
+        if (!$user || !$user->personne) {
             return false;
-        }
-
-        // Compte technique sans personne rattachee = admin applicatif
-        if (!$user->personne) {
-            return true;
         }
 
         $fonctionId = $user->personne->fonction_id;
@@ -64,7 +59,7 @@ class StatAccessService
         }
 
         return Role::where('code', 'admin')
-            ->whereRaw("JSON_CONTAINS(fonctions, ?)", [json_encode($fonctionId)])
+            ->whereRaw('JSON_CONTAINS(fonctions, ?)', [json_encode($fonctionId)])
             ->exists();
     }
 
@@ -83,9 +78,6 @@ class StatAccessService
             && in_array($typeCode, ['equipe_nationale', 'conseil_national'], true);
     }
 
-    /**
-     * Verifie une action sur un code module (ex: equipe_nationale + consulter).
-     */
     public function hasFonctionnalite(string $moduleCode, string $action = 'consulter'): bool
     {
         if ($this->isAdmin()) {
@@ -106,6 +98,13 @@ class StatAccessService
         });
     }
 
+    public function assertAdminOrAbort(): void
+    {
+        if (!$this->isAdmin()) {
+            throw new AccessDeniedHttpException('Action reservee aux administrateurs.');
+        }
+    }
+
     public function assertNationalOrAbort(): void
     {
         if ($this->isAdmin()) {
@@ -120,23 +119,66 @@ class StatAccessService
         }
     }
 
+    public function canAccessNationalData(): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->isNationalOrganisation()
+            && (
+                $this->hasFonctionnalite('equipe_nationale', 'consulter')
+                || $this->hasFonctionnalite('conseil_national', 'consulter')
+            );
+    }
+
     /**
-     * Autorise l'acces national, ou a l'organisation de l'utilisateur,
-     * ou a une organisation enfant de celle de l'utilisateur.
+     * Force le perimetre organisation pour les recherches personnes/export.
+     * Retourne les params ajustes; leve 403 si organisationId hors perimetre.
      */
+    public function constrainOrganisationParams(array $params): array
+    {
+        if ($this->canAccessNationalData()) {
+            return $params;
+        }
+
+        $userOrganisation = $this->userOrganisation();
+        if (!$userOrganisation) {
+            throw new AccessDeniedHttpException('Acces aux effectifs refuse.');
+        }
+
+        $requestedId = $params['organisationId'] ?? null;
+        if ($requestedId && (string) $requestedId !== (string) $userOrganisation->id) {
+            $target = Organisation::find($requestedId);
+            if (!$target) {
+                throw new AccessDeniedHttpException('Organisation inaccessible.');
+            }
+            $this->assertCanAccessOrganisation($target);
+        }
+
+        $params['organisationId'] = $userOrganisation->id;
+
+        if (empty($params['perimetres'])) {
+            $userOrganisation->loadMissing('nature');
+            $nature = $userOrganisation->nature?->code;
+            $params['perimetres'] = match ($nature) {
+                Nature::REGION => 'region;groupe;unite',
+                Nature::GROUPE => 'groupe;unite',
+                Nature::UNITE => 'unite',
+                default => 'unite',
+            };
+        }
+
+        return $params;
+    }
+
     public function assertCanAccessOrganisation(Organisation $organisation): void
     {
         if ($this->isAdmin()) {
             return;
         }
 
-        if (
-            $this->isNationalOrganisation()
-            && (
-                $this->hasFonctionnalite('equipe_nationale', 'consulter')
-                || $this->hasFonctionnalite('conseil_national', 'consulter')
-            )
-        ) {
+        if ($this->canAccessNationalData()) {
             return;
         }
 

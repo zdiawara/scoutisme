@@ -39,8 +39,9 @@ class AuthController extends Controller
         DB::beginTransaction();
         $inputs = $request->validate([
             'code' => ['required'],
-            'password' => ['required']
+            'password' => ['required', 'min:8']
         ]);
+
 
         $code = $inputs['code'];
 

@@ -4,6 +4,8 @@ import Chart from "react-apexcharts";
 import { useQuery } from "@tanstack/react-query";
 import { statApi } from "api/stats";
 import { LoaderSpinner } from "components/loader";
+import { ExportButton } from "../../common";
+import { downloadCsv } from "utils/csv";
 
 type EffectifScoutUniteProps = {
   uniteId: string;
@@ -33,7 +35,7 @@ const options: ApexCharts.ApexOptions = {
 };
 
 export const EffectifScoutUnite: FC<EffectifScoutUniteProps> = ({ uniteId }) => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["effectif_scout_unite", uniteId],
     queryFn: async () => {
       return await statApi.unites.effectif(uniteId);
@@ -41,18 +43,23 @@ export const EffectifScoutUnite: FC<EffectifScoutUniteProps> = ({ uniteId }) => 
   });
 
   const nombreTotalScout = useMemo(() => {
-    return data?.reduce((a, b) => parseInt(b.total, 10) + a, 0);
+    return data?.reduce((a, b) => parseInt(b.total, 10) + a, 0) || 0;
   }, [data]);
 
   const series = useMemo(() => {
-    if (!nombreTotalScout) {
+    if (!data?.length) {
       return [];
     }
-    return data?.map((i) => parseInt(i.total, 10) / nombreTotalScout);
-  }, [data, nombreTotalScout]);
+    const byCode = Object.fromEntries(data.map((d) => [d.code, parseInt(String(d.total), 10) || 0]));
+    return [byCode.h ?? 0, byCode.f ?? 0];
+  }, [data]);
 
   if (isLoading) {
     return <LoaderSpinner className="mt-4 text-center" />;
+  }
+
+  if (isError) {
+    return <p className="text-danger mt-4 text-center">Impossible de charger les effectifs.</p>;
   }
 
   return (
@@ -78,9 +85,28 @@ export const EffectifScoutUnite: FC<EffectifScoutUniteProps> = ({ uniteId }) => 
         ))}
       </Row>
 
-      <div className="mt-4 d-flex d-sm-block justify-content-center">
-        <Chart options={options} series={series} type="pie" height={400} />
+      <div className="mt-3 d-flex justify-content-end">
+        <ExportButton
+          onClick={() =>
+            downloadCsv(
+              "effectif-unite",
+              [
+                { key: "nom", label: "Genre" },
+                { key: "total", label: "Effectif" },
+              ],
+              data || []
+            )
+          }
+        />
       </div>
+
+      {Boolean(series.length) && (
+        <div className="mt-4 d-flex d-sm-block justify-content-center">
+          <Chart options={options} series={series} type="pie" height={400} />
+        </div>
+      )}
+
+      {!series.length && <p className="text-muted mt-4 text-center">Aucun effectif à afficher.</p>}
     </>
   );
 };

@@ -85,6 +85,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
 
     Route::get('/stats/organisations/regions', [OrganisationStatController::class, 'statByRegion']);
     Route::get('/stats/organisations', [OrganisationStatController::class, 'countAll']);
+    Route::get('/stats/organisations/{organisation}/enfants', [OrganisationStatController::class, 'countEnfants']);
     Route::get('/stats/scouts/regions', [PersonneStatController::class, 'statByRegion']);
     Route::get('/stats/effectifs/general', [PersonneStatController::class, 'getEffectifGeneral']);
     Route::get('/stats/scouts/genres', [PersonneStatController::class, 'scoutByGenre']);
@@ -92,6 +93,9 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
 
     Route::get('/stats/cotisations/unites/{unite}', [PersonneStatController::class, 'getCotisationUnite']);
     Route::get('/stats/effectifs/unites/{unite}', [PersonneStatController::class, 'getEffectifUnite']);
+    Route::get('/stats/effectifs/organisations/{organisation}', [PersonneStatController::class, 'getEffectifOrganisation']);
+    Route::get('/stats/cotisations/organisations/{organisation}', [PersonneStatController::class, 'getCotisationOrganisation']);
+    Route::get('/stats/genres/organisations/{organisation}', [PersonneStatController::class, 'getGenreOrganisation']);
 
     Route::apiResource('users',  UserController::class);
     Route::apiResource('roles',  RoleController::class);

@@ -27,18 +27,18 @@ class VerificationController extends Controller
         if (!$user->hasVerifiedEmail()) {
             if ($user->markEmailAsVerified()) {
                 event(new Verified($user));
-                $user->update([
+                $user->forceFill([
                     'reset_password_hash' => $resetPasswordHash
-                ]);
+                ])->save();
                 return redirect()->intended('/set-password?hash=' . $resetPasswordHash);
             } else {
                 return redirect()->intended('/error');
             }
         } else {
             if (!isset($user->password) || trim($user->password) === '') {
-                $user->update([
+                $user->forceFill([
                     'reset_password_hash' => $resetPasswordHash
-                ]);
+                ])->save();
                 return redirect()->intended('/set-password?hash=' . $resetPasswordHash);
             } else {
                 return redirect()->intended('/');

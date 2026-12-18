@@ -4,25 +4,28 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Http\Services\StatAccessService;
 use App\Http\Services\UserService;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private $userService;
+    private UserService $userService;
+    private StatAccessService $statAccessService;
 
-    public function __construct(UserService $userService)
+    public function __construct(UserService $userService, StatAccessService $statAccessService)
     {
         $this->userService = $userService;
+        $this->statAccessService = $statAccessService;
     }
 
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
+        $this->statAccessService->assertAdminOrAbort();
+
         $query = User::query()
             ->orderBy('name', 'asc');
 
@@ -34,43 +37,51 @@ class UserController extends Controller
         ];
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        $user = $this->userService->create($request->all());
+        $this->statAccessService->assertAdminOrAbort();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+            'personne_id' => ['nullable', 'uuid', 'exists:personnes,id'],
+        ]);
+
+        $user = $this->userService->create($validated);
         $this->userService->addFonctionnalitesAndRoles($user);
 
-        Log::info('Utilisateur créé via API', [
+        Log::info('Utilisateur cree via API', [
             'user_id' => $user->id,
-            'email' => $user->email,
         ]);
 
         return new UserResource($user);
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(User $user)
     {
+        $this->statAccessService->assertAdminOrAbort();
+
         $user->load(['personne.fonction', 'personne.organisation.nature']);
         $this->userService->addFonctionnalitesAndRoles($user);
         return new UserResource($user);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(User $user, Request $request)
     {
-        $user = $this->userService->update($user, $request->all());
+        $this->statAccessService->assertAdminOrAbort();
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'personne_id' => ['nullable', 'uuid', 'exists:personnes,id'],
+        ]);
+
+        $user = $this->userService->update($user, $validated);
         $this->userService->addFonctionnalitesAndRoles($user);
 
-        Log::info('Utilisateur mis à jour via API', [
+        Log::info('Utilisateur mis a jour via API', [
             'user_id' => $user->id,
-            'email' => $user->email,
         ]);
 
         return new UserResource($user);

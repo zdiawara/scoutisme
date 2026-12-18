@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\PersonneController;
 use App\Http\Controllers\Api\PersonneStatController;
 use App\Http\Controllers\Api\RefFormationController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\StatPubliqueController;
 use App\Http\Controllers\Api\TransfertController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,9 @@ use App\Http\Controllers\Api\VilleController;
 Route::post('/transferts/{transfert}/confirmer', [TransfertController::class, 'confirmer'])
     ->name('transfert.confirmer')
     ->middleware(['auth:sanctum', 'signed']);
+
+// Statistiques agrégées et anonymes, destinées au site de l'ASBF
+Route::get('/public/stats/effectifs', [StatPubliqueController::class, 'effectifs']);
 
 Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::apiResource('personnes', PersonneController::class);

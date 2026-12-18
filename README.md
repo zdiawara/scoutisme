@@ -199,6 +199,10 @@ L’authentification utilisée par l’interface repose sur la session et les co
 
 Les alias d’import frontend (`api`, `components`, `pages`, etc.) sont déclarés dans [vite.config.js](vite.config.js). Lors d’un ajout ou d’une modification d’alias, vérifier aussi la configuration TypeScript.
 
+## Statistiques publiques
+
+`GET /api/public/stats/effectifs` fournit, sans connexion, les effectifs de scouts et d’adultes par région et par genre pour le site de l’ASBF. Les chiffres sont actualisés une fois par jour ; `null` signifie « masqué pour confidentialité ».
+
 ## Commandes courantes
 
 | Commande | Utilité |

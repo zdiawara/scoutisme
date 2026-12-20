@@ -230,7 +230,7 @@ class PersonneService
 
         if ($organisation == null) {
             return [
-                'message' => "Impossible de générer une carte pour une personne qui n'est pas rattachée à une d'organisation",
+                'message' => "Impossible de générer une carte pour une personne qui n'est rattachée à aucune structure ni à aucun organe",
                 'date' => [],
             ];
         }
@@ -265,7 +265,7 @@ class PersonneService
 
         if ($nature == Nature::NATIONAL) {
             $lignes->push(
-                ["nom" => "Organisation", "value" => $organisation->nom]
+                ["nom" => "Structure/Organe", "value" => $organisation->nom]
             );
         } else {
 

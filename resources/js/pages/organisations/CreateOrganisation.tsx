@@ -6,7 +6,7 @@ const CreateOrganisation: FC = () => {
   const create = (input: any) => {
     return organisationApi.create(organisationConverter.toBody(input));
   };
-  return <OrganisationForm onSave={create} title="Créer une organisation" />;
+  return <OrganisationForm onSave={create} title="Créer une structure ou un organe" />;
 };
 
 export default CreateOrganisation;

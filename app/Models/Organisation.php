@@ -56,15 +56,15 @@ class Organisation extends Model
             ->useLogName('organisation')
             ->setDescriptionForEvent(function (string $eventName) {
                 if ($eventName === "updated") {
-                    return "Organisation " . $this->nom . " (" . $this->code . ") modifiée";
+                    return "Structure/Organe " . $this->nom . " (" . $this->code . ") modifié(e)";
                 }
                 if ($eventName === "created") {
-                    return "Organisation " . $this->nom . " (" . $this->code . ") créée";
+                    return "Structure/Organe " . $this->nom . " (" . $this->code . ") créé(e)";
                 }
                 if ($eventName === "deleted") {
-                    return "Organisation " . $this->nom . " (" . $this->code . ") supprimée";
+                    return "Structure/Organe " . $this->nom . " (" . $this->code . ") supprimé(e)";
                 }
-                return "Organisation {$eventName}";
+                return "Structure/Organe {$eventName}";
             });
     }
 }

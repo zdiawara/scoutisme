@@ -39,7 +39,7 @@ const Form: FC<WrapperV2Props> = (props) => {
       <Row className="g-2">
         <Col sm={12}>
           <SelectOrganisation
-            label="Organisation"
+            label="Structure/Organe"
             name="organisation"
             isClearable
             isRequired
@@ -161,9 +161,7 @@ export const AffecterPersonneModal: FC<AffecterPersonneModalProps> = ({
   return (
     <OrganisationMembreForm
       onSave={ajouterMembre}
-      title={`Affecter ${personne.nom} ${personne.prenom} dans une ${
-        isScout ? "unité" : "organisation"
-      }`}
+      title={`Affecter ${personne.nom} ${personne.prenom} dans ${isScout ? "une unité" : "une structure ou un organe"}`}
       defaultValues={defaultValues}
       meta={{ typePersonne: personne.type }}
       onSuccess={() => {

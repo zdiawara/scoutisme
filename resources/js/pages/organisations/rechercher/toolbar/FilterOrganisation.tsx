@@ -27,7 +27,7 @@ const FilterOrganisationForm: FC = () => {
       <Col xs={12}>
         <SelectTypeOrganisation
           name="type"
-          label="Type organisation"
+          label="Type de structure ou d'organe"
           isClearable
           placeholder=""
           resetDeps={resetDeps}

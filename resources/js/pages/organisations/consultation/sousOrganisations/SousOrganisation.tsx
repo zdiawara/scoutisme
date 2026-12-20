@@ -64,7 +64,7 @@ export const SousOrganisation: FC<SousOrganisationProps> = ({ organisation }) =>
           ))
         ) : (
           <ListGroup.Item className="text-muted text-center">
-            {searchText ? "aucun résultat" : "Aucune sous organisation à afficher"}
+            {searchText ? "aucun résultat" : "Aucune sous-structure ni aucun organe à afficher"}
           </ListGroup.Item>
         )}
       </ListGroup>

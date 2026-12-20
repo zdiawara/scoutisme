@@ -111,8 +111,8 @@ const ListOrganisation: FC = () => {
   return (
     <>
       <PageHeader.List
-        title="Organisations"
-        subtitle="Consulter et gérer les organisations"
+        title="Structures/Organes"
+        subtitle="Consulter et gérer les structures/organes"
         icon={ICONS.organisation}
         className="my-4"
       />

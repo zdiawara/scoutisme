@@ -35,12 +35,12 @@ class TypeOrganisation extends Model
             ->useLogName('typeOrganisation')
             ->setDescriptionForEvent(function (string $eventName) {
                 if ($eventName === "updated") {
-                    return "Type d'organisation " . $this->nom . " (" . $this->code . ") modifié";
+                    return "Type de structure/organe " . $this->nom . " (" . $this->code . ") modifié";
                 }
                 if ($eventName === "created") {
-                    return "Type d'organisation " . $this->nom . " (" . $this->code . ") créé";
+                    return "Type de structure/organe " . $this->nom . " (" . $this->code . ") créé";
                 }
-                return "Type d'organisation {$eventName}";
+                return "Type de structure/organe {$eventName}";
             });
     }
 }

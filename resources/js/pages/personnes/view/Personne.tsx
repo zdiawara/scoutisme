@@ -195,7 +195,7 @@ export const Personne: FC<PersonneProps> = ({ personneId, title }) => {
               <View.Item label="Fonction">{personne.fonction?.nom}</View.Item>
             </Col>
             <Col xs={6}>
-              <View.Item label="Organisation">
+              <View.Item label="Structure/Organe">
                 {personne?.organisation && (
                   <Link
                     to={LINKS.organisations.view(personne.organisation.id)}

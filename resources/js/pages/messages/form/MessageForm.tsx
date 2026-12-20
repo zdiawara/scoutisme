@@ -43,11 +43,7 @@ const FormContainer: FC<WrapperProps> = ({ onSubmit, title, subtitle }) => {
               />
             </Col>
             <Col sm={4}>
-              <SelectOrganisation
-                name="critere.value.organisation"
-                label="Organisation"
-                isClearable
-              />
+              <SelectOrganisation name="critere.value.organisation" label="Structure/Organe" isClearable />
             </Col>
             <Col sm={4}>
               <SelectFonction

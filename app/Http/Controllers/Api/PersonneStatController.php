@@ -109,6 +109,11 @@ class PersonneStatController extends Controller
         ];
     }
 
+    public function getEffectifGeneral()
+    {
+        return $this->personneStatService->getEffectifGeneral();
+    }
+
     public function scoutByGenre()
     {
 

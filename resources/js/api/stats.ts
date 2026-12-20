@@ -28,6 +28,12 @@ export const statApi = {
   },
 
   personnes: {
+    effectifGeneral: () =>
+      requestGet<{
+        adultes: number;
+        total: number;
+      }>(`${base}/effectifs/general`),
+
     byRegion: () =>
       requestGet<{
         data: Array<Record<string, any>>;

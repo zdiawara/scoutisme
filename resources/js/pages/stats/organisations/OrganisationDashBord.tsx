@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { statApi } from "api";
 import { FC, useMemo } from "react";
-import { Card, Table, Row, Col, Button, ProgressBar, Container } from "react-bootstrap";
+import { Card, Table, Row, Col, ProgressBar } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { StatOrgaNature } from "types/stats.type";
 import { LINKS } from "utils";
 import { NATURE } from "utils/constants";
+import { ExportButton } from "../common";
+import { downloadCsv } from "utils/csv";
 
 type ItemProps = {
   title: string;
@@ -15,17 +17,28 @@ type ItemProps = {
     id: string;
   }>;
   nature: string;
+  filename: string;
 };
-const Item: FC<ItemProps> = ({ title, rows, nature }) => {
+const Item: FC<ItemProps> = ({ title, rows, nature, filename }) => {
   const total = useMemo(() => {
     return rows.map((e) => e.nombre).reduce((c, p) => p + c, 0);
   }, [rows]);
   return (
     <>
       <Card body>
-        <Button variant="light" size="sm" className="float-end">
-          Exporter
-        </Button>
+        <ExportButton
+          className="float-end"
+          onClick={() =>
+            downloadCsv(
+              filename,
+              [
+                { key: "region", label: "Région" },
+                { key: "nombre", label: nature === "groupe" ? "Nombre de groupe" : "Nombre d'unité" },
+              ],
+              rows
+            )
+          }
+        />
         <h4 className="fs-5 fw-regular mt-1 mb-3">{title}</h4>
 
         <Table responsive className="table table-sm table-striped table-centered mb-0 font-14">
@@ -37,6 +50,13 @@ const Item: FC<ItemProps> = ({ title, rows, nature }) => {
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={3} className="text-muted text-center">
+                  Aucune donnée
+                </td>
+              </tr>
+            )}
             {rows.map((row) => (
               <tr key={row.id}>
                 <td>
@@ -80,8 +100,12 @@ const OrganisationDashBord = () => {
     },
   });
 
-  if (!byRegionQuery.data || !coutAllQuery.data) {
-    return null;
+  if (byRegionQuery.isError || coutAllQuery.isError) {
+    return <p className="text-danger">Impossible de charger les statistiques organisations.</p>;
+  }
+
+  if (byRegionQuery.isLoading || coutAllQuery.isLoading || !byRegionQuery.data || !coutAllQuery.data) {
+    return <p className="text-muted">Chargement des organisations...</p>;
   }
 
   const convert = (a: StatOrgaNature) => {
@@ -93,16 +117,6 @@ const OrganisationDashBord = () => {
     }
     return 1;
   };
-
-  // const buildColor = (a: StatOrgaNature) => {
-  //   if (a.code === "unite") {
-  //     return "danger";
-  //   }
-  //   if (a.code === "groupe") {
-  //     return "info";
-  //   }
-  //   return "warning";
-  // };
 
   return (
     <>
@@ -126,7 +140,8 @@ const OrganisationDashBord = () => {
       <Row className="g-3 mt-2">
         <Col xs={12} sm={6}>
           <Item
-            title="Nombre d'unite par region"
+            title="Nombre d'unités par région"
+            filename="unites-par-region"
             rows={byRegionQuery.data.map((item: any) => ({
               id: item.id,
               region: item.nom,
@@ -137,7 +152,8 @@ const OrganisationDashBord = () => {
         </Col>
         <Col xs={12} sm={6}>
           <Item
-            title="Nombre de groupe par region"
+            title="Nombre de groupes par région"
+            filename="groupes-par-region"
             rows={byRegionQuery.data.map((item: any) => ({
               id: item.id,
               region: item.nom,

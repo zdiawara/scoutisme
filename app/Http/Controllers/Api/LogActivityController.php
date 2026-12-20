@@ -3,23 +3,23 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\InstanceResource;
 use App\Http\Resources\LogResource;
-use App\Http\Services\InstanceService;
-use App\Models\Instance;
+use App\Http\Services\StatAccessService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
 class LogActivityController extends Controller
 {
+    private StatAccessService $statAccessService;
 
+    public function __construct(StatAccessService $statAccessService)
+    {
+        $this->statAccessService = $statAccessService;
+    }
 
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
+        $this->statAccessService->assertAdminOrAbort();
 
         $query = Activity::with(['causer', 'subject'])
             ->when($request->search, fn($q) => $q->where(function ($q) use ($request) {
@@ -39,12 +39,10 @@ class LogActivityController extends Controller
         ];
     }
 
-
-    /**
-     * Display the specified resource.
-     */
     public function show(Activity $activity)
     {
+        $this->statAccessService->assertAdminOrAbort();
+
         $activity->load('causer');
         return new LogResource($activity);
     }

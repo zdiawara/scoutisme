@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { statApi } from "api";
-import { DashBoardWrapper } from "../../common";
-import { Alert, Button, Card, Col, Container, Row } from "react-bootstrap";
+import { DashBoardWrapper, ExportButton } from "../../common";
+import { Alert, Card, Col, Container, Row } from "react-bootstrap";
 import { EffectifScoutList } from "./EffectifScoutList";
 import { useMemo } from "react";
+import { downloadCsv } from "utils/csv";
 
 export const ScoutEffectifByRegion = () => {
   const generalQuery = useQuery({
@@ -46,6 +47,19 @@ export const ScoutEffectifByRegion = () => {
     return <Alert variant="danger">Les statistiques des effectifs sont indisponibles.</Alert>;
   }
 
+  const exportCsv = () => {
+    const headers = query.data.headers;
+    downloadCsv(
+      "effectifs-scouts-par-region",
+      headers.map((h) => ({
+        key: h.code,
+        label: h.nom,
+        getValue: (row) => row[h.code],
+      })),
+      query.data.data
+    );
+  };
+
   return (
     <Container>
       <Row className="g-3 mb-3">
@@ -77,9 +91,7 @@ export const ScoutEffectifByRegion = () => {
         ))}
       </Row>
       <DashBoardWrapper defaultActiveKey="liste">
-        <Button variant="light" size="sm" className="float-end">
-          Exporter
-        </Button>
+        <ExportButton className="float-end" onClick={exportCsv} />
         <h4 className="fs-5 fw-regular mt-1 mb-3">Effectif des scouts par région</h4>
         <EffectifScoutList headers={query.data?.headers} data={query.data?.data} />
       </DashBoardWrapper>

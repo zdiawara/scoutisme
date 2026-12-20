@@ -18,13 +18,12 @@ class UserService
     {
         DB::beginTransaction();
 
-        $user = User::create($body);
+        $user = User::create($this->sanitizeWritableAttributes($body));
 
         DB::commit();
 
-        Log::info('Utilisateur créé', [
+        Log::info('Utilisateur cree', [
             'user_id' => $user->id,
-            'email' => $user->email,
         ]);
 
         return $user;
@@ -32,14 +31,26 @@ class UserService
 
     public function update(User $user, array $body): User
     {
-        $user->update($body);
+        $user->update($this->sanitizeWritableAttributes($body, false));
 
-        Log::info('Utilisateur mis à jour', [
+        Log::info('Utilisateur mis a jour', [
             'user_id' => $user->id,
-            'email' => $user->email,
         ]);
 
         return $user;
+    }
+
+    /**
+     * Whitelist des champs modifiables via API (pas de roles / verify / reset hash).
+     */
+    private function sanitizeWritableAttributes(array $body, bool $allowPassword = true): array
+    {
+        $allowed = ['name', 'email', 'personne_id'];
+        if ($allowPassword) {
+            $allowed[] = 'password';
+        }
+
+        return collect($body)->only($allowed)->all();
     }
 
     public function addFonctionnalitesAndRoles($user)

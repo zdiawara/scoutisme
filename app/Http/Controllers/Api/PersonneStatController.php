@@ -5,23 +5,26 @@ namespace App\Http\Controllers\Api;
 use App\Helpers\Nature;
 use App\Http\Controllers\Controller;
 use App\Http\Services\PersonneStatService;
+use App\Http\Services\StatAccessService;
 use App\Models\Organisation;
 use App\Models\TypeOrganisation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PersonneStatController extends Controller
 {
-
-
     private PersonneStatService $personneStatService;
+    private StatAccessService $statAccessService;
 
-    public function __construct(PersonneStatService $personneStatService)
+    public function __construct(PersonneStatService $personneStatService, StatAccessService $statAccessService)
     {
         $this->personneStatService = $personneStatService;
+        $this->statAccessService = $statAccessService;
     }
 
     public function statByRegion()
     {
+        $this->statAccessService->assertNationalOrAbort();
 
         $data = collect(DB::select("SELECT
                 parent.nom,
@@ -49,6 +52,10 @@ class PersonneStatController extends Controller
                     n.code = 'unite'
                     AND p.type = 'scout'
                     AND tuo.nature_id = n.id
+                    AND (
+                        p.date_fin is null
+                        or p.date_fin >= now()
+                    )
                 GROUP BY
                     o.id,
                     tuo.id
@@ -111,11 +118,14 @@ class PersonneStatController extends Controller
 
     public function getEffectifGeneral()
     {
+        $this->statAccessService->assertNationalOrAbort();
         return $this->personneStatService->getEffectifGeneral();
     }
 
-    public function scoutByGenre()
+    public function scoutByGenre(Request $request)
     {
+        $this->statAccessService->assertNationalOrAbort();
+        $annee = $this->statAccessService->resolveAnnee($request->integer('annee') ?: null);
 
         $data = collect(DB::select("SELECT
                 parent.id as organisation_id,
@@ -125,17 +135,19 @@ class PersonneStatController extends Controller
             FROM
                 organisations parent
                 INNER JOIN organisations enfant on JSON_CONTAINS(JSON_EXTRACT(enfant.parents, '$[*].id'), CONCAT('\"', parent.id, '\"') ) = 1
-                INNER JOIN attributions a on a.organisation_id = enfant.id
-                INNER JOIN personnes p on p.id = a.personne_id
-                INNER JOIN fonctions f on f.id = a.fonction_id
+                INNER JOIN natures n_enfant on n_enfant.id = enfant.nature_id
+                INNER JOIN personnes p on p.organisation_id = enfant.id
                 INNER JOIN genres g on g.id = p.genre_id
                 INNER JOIN natures n on n.id = parent.nature_id
             WHERE
-                f.code = 'scout'AND
-                n.code = 'region' AND 
-                year(a.date_debut) <= 2024 AND 
-                (a.date_fin is NULL or YEAR(a.date_fin) = 2024)
-            GROUP BY parent.id, enfant.type_id", []));
+                p.type = 'scout'
+                AND n_enfant.code = 'unite'
+                AND n.code = 'region'
+                AND (
+                    p.date_fin is null
+                    or p.date_fin >= now()
+                )
+            GROUP BY parent.id, enfant.type_id"));
 
         $typesOrganisations = TypeOrganisation::whereHas('nature', function ($q) {
             $q->where('code', Nature::UNITE);
@@ -187,59 +199,57 @@ class PersonneStatController extends Controller
                 ])->toArray(),
                 [['nom' => 'Total homme', 'code' => 'effectif_homme']],
                 [['nom' => 'Total femme', 'code' => 'effectif_femme']]
-            )
+            ),
+            'annee' => $annee,
         ];
     }
 
-    public function getStatCotisation()
+    public function getStatCotisation(Request $request)
     {
-        return $this->personneStatService->getStatCotisation();
+        $this->statAccessService->assertNationalOrAbort();
+        $annee = $this->statAccessService->resolveAnnee($request->integer('annee') ?: null);
+        return $this->personneStatService->getStatCotisation($annee);
     }
 
-    public function getCotisationUnite(Organisation $unite)
+    public function getCotisationUnite(Request $request, Organisation $unite)
     {
-        $data =  collect(DB::select("SELECT c.etat, SUM(
-                    CASE
-                        WHEN c.etat = 'a_jour' THEN 1
-                        WHEN c.etat = 'non_a_jour' THEN 1
-                        ELSE 0
-                    END
-                ) as total
+        $this->statAccessService->assertCanAccessOrganisation($unite);
+        $annee = $this->statAccessService->resolveAnnee($request->integer('annee') ?: null);
+
+        $data = collect(DB::select("SELECT
+                SUM(CASE WHEN c.etat = 'a_jour' THEN 1 ELSE 0 END) as a_jour,
+                SUM(CASE WHEN c.etat = 'a_jour' THEN 0 ELSE 1 END) as non_a_jour
             FROM personnes p
-                LEFT JOIN cotisations c on c.personne_id = p.id
+                LEFT JOIN cotisations c on c.personne_id = p.id AND c.annee = :annee
             WHERE
-                c.annee = YEAR(NOW())
-                AND p.type = 'scout'
+                p.type = 'scout'
                 AND (
                     p.date_fin is null
-                    or p.date_fin <= now()
+                    or p.date_fin >= now()
                 )
-                AND p.organisation_id = :uniteId
-            GROUP BY
-                c.etat", [
-            'uniteId' => $unite->id
-        ]));
+                AND p.organisation_id = :uniteId", [
+            'uniteId' => $unite->id,
+            'annee' => $annee,
+        ]))->first();
 
         return [
             [
                 'nom' => 'A jour',
                 'code' => 'a_jour',
-                'total' => $data->filter(function ($item) {
-                    return $item->etat == 'a_jour';
-                })->first()->total ?? 0
+                'total' => (int) ($data->a_jour ?? 0),
             ],
             [
                 'nom' => 'Non à jour',
                 'code' => 'non_a_jour',
-                'total' => $data->filter(function ($item) {
-                    return $item->etat == 'non_a_jour';
-                })->first()->total ?? 0
-            ]
+                'total' => (int) ($data->non_a_jour ?? 0),
+            ],
         ];
     }
 
     public function getEffectifUnite(Organisation $unite)
     {
+        $this->statAccessService->assertCanAccessOrganisation($unite);
+
         return collect(DB::select("SELECT g.nom, g.code, SUM(
                     CASE
                         WHEN g.code = 'h' THEN 1
@@ -256,7 +266,7 @@ class PersonneStatController extends Controller
                 AND s.type = 'scout'
                 AND (
                     s.date_fin is null
-                    or s.date_fin <= now()
+                    or s.date_fin >= now()
                 )
             GROUP BY
                 s.genre_id", [
@@ -265,5 +275,40 @@ class PersonneStatController extends Controller
             $item->nom = $item->code == 'h' ? 'Garçon' : 'Fille';
             return $item;
         })->toArray();
+    }
+
+    public function getEffectifOrganisation(Organisation $organisation)
+    {
+        $this->statAccessService->assertCanAccessOrganisation($organisation);
+        $childNature = $this->childNatureFor($organisation);
+        return $this->personneStatService->getEffectifSousOrganisation($organisation->id, $childNature);
+    }
+
+    public function getCotisationOrganisation(Request $request, Organisation $organisation)
+    {
+        $this->statAccessService->assertCanAccessOrganisation($organisation);
+        $annee = $this->statAccessService->resolveAnnee($request->integer('annee') ?: null);
+        $childNature = $this->childNatureFor($organisation);
+        return $this->personneStatService->getCotisationSousOrganisation($organisation->id, $childNature, $annee);
+    }
+
+    public function getGenreOrganisation(Request $request, Organisation $organisation)
+    {
+        $this->statAccessService->assertCanAccessOrganisation($organisation);
+        $annee = $this->statAccessService->resolveAnnee($request->integer('annee') ?: null);
+        return $this->personneStatService->getGenreSousOrganisation($organisation->id, $annee);
+    }
+
+    private function childNatureFor(Organisation $organisation): string
+    {
+        $organisation->loadMissing('nature');
+        $nature = $organisation->nature?->code;
+        if ($nature === Nature::REGION) {
+            return Nature::GROUPE;
+        }
+        if ($nature === Nature::GROUPE) {
+            return Nature::UNITE;
+        }
+        return Nature::UNITE;
     }
 }

@@ -31,23 +31,24 @@ export function withFilterForm(Wrapper: FC<FilterWrapperProps>) {
             <Form onSubmit={methods.handleSubmit(onSubmit)}>
               <Row className="g-3">
                 <Wrapper />
-                <Col xs={12} className="text-end">
-                  <Button
-                    onClick={() => {
-                      if (onReset) {
-                        methods.reset({}, { keepDefaultValues: false, keepValues: false });
-                        Object.keys(defaultValues || {}).forEach((key) => {
-                          methods.resetField(key);
-                        });
-                      }
-                      applyFiler();
-                    }}
-                    className="me-2"
-                    variant="outline-danger"
-                  >
-                    Ré-initialiser
-                  </Button>
-                  <Button onClick={methods.handleSubmit(onSubmit)}>Appliquer</Button>
+                <Col xs={12}>
+                  <div className="d-flex flex-column flex-sm-row justify-content-sm-end gap-2">
+                    <Button
+                      onClick={() => {
+                        if (onReset) {
+                          methods.reset({}, { keepDefaultValues: false, keepValues: false });
+                          Object.keys(defaultValues || {}).forEach((key) => {
+                            methods.resetField(key);
+                          });
+                        }
+                        applyFiler();
+                      }}
+                      variant="outline-danger"
+                    >
+                      Ré-initialiser
+                    </Button>
+                    <Button onClick={methods.handleSubmit(onSubmit)}>Appliquer</Button>
+                  </div>
                 </Col>
               </Row>
             </Form>

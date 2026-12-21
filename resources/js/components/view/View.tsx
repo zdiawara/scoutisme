@@ -43,7 +43,11 @@ const Header: FC<HeaderProps> = ({ label, description, icon, right, className = 
           {description && <div className="text-black">{description}</div>}
         </div>
       </div>
-      {right && <div className="ms-sm-auto align-self-start">{right}</div>}
+      {right && (
+        <div className="d-flex flex-wrap gap-2 ms-sm-auto align-self-start">
+          {right}
+        </div>
+      )}
     </div>
   );
 };

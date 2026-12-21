@@ -25,7 +25,7 @@ export const Header: FC<HeaderProps> = ({ title, right, showBack = true }) => {
             <Icon.ArrowLeft />
           </Button>
         )}
-        {title && <h3 className="mb-0 text-black">{title}</h3>}
+        {title && <h3 className="mb-0 text-black text-break">{title}</h3>}
       </div>
       {right && <div className="d-flex flex-wrap gap-2 ms-sm-auto">{right}</div>}
     </div>

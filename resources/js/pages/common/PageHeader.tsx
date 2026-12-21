@@ -32,7 +32,7 @@ const Header: FC<HeaderProps & HeaderLeftProps> = ({
           </div>
         )}
       </div>
-      {right && <div className="ms-sm-auto">{right}</div>}
+      {right && <div className="d-flex flex-wrap gap-2 ms-sm-auto">{right}</div>}
     </div>
   );
 };

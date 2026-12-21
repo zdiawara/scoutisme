@@ -25,17 +25,17 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      api: path.resolve(__dirname, "resources/js/api"),
-      context: path.resolve(__dirname, "resources/js/context"),
-      layout: path.resolve(__dirname, "resources/js/layout"),
-      types: path.resolve(__dirname, "resources/js/types"),
-      utils: path.resolve(__dirname, "resources/js/utils"),
-      hoc: path.resolve(__dirname, "resources/js/hoc"),
-      hooks: path.resolve(__dirname, "resources/js/hooks"),
-      pages: path.resolve(__dirname, "resources/js/pages"),
-      routes: path.resolve(__dirname, "resources/js/routes"),
-      components: path.resolve(__dirname, "resources/js/components"),
-      protections: path.resolve(__dirname, "resources/js/protections"),
+      api: path.resolve(import.meta.dirname, "resources/js/api"),
+      context: path.resolve(import.meta.dirname, "resources/js/context"),
+      layout: path.resolve(import.meta.dirname, "resources/js/layout"),
+      types: path.resolve(import.meta.dirname, "resources/js/types"),
+      utils: path.resolve(import.meta.dirname, "resources/js/utils"),
+      hoc: path.resolve(import.meta.dirname, "resources/js/hoc"),
+      hooks: path.resolve(import.meta.dirname, "resources/js/hooks"),
+      pages: path.resolve(import.meta.dirname, "resources/js/pages"),
+      routes: path.resolve(import.meta.dirname, "resources/js/routes"),
+      components: path.resolve(import.meta.dirname, "resources/js/components"),
+      protections: path.resolve(import.meta.dirname, "resources/js/protections"),
     },
   },
 });

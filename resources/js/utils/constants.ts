@@ -1,3 +1,7 @@
+import type { IMaskInputProps } from "react-imask";
+
+type InputMask = IMaskInputProps<HTMLInputElement>["mask"];
+
 export const QUERY_KEY = {
   personnes: "personnes",
   organisations: "organisations",
@@ -24,11 +28,11 @@ export const QUERY_KEY = {
 };
 
 export const MASK = {
-  telephone: [/\d/, /\d/, " ", /\d/, /\d/, " ", /\d/, /\d/, " ", /\d/, /\d/],
-  number: [/^\d+/],
-  numbers: [/^\d+/],
-  codeOrganisation: [/\S/, /\S/, /\S/, /\S/],
-};
+  telephone: "00 00 00 00 00",
+  number: /^\d*$/,
+  numbers: /^\d*$/,
+  codeOrganisation: /^\S{0,4}$/,
+} satisfies Record<string, InputMask>;
 
 export const NATURE = {
   unite: "unite",

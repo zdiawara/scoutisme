@@ -1,9 +1,12 @@
 import classNames from "classnames";
 import { TooltipHelper } from "components/view";
-import { FC, ReactNode, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC, ReactNode } from "react";
 import { Form } from "react-bootstrap";
 import { useFormContext, Controller } from "react-hook-form";
-import MaskedInput, { Mask } from "react-text-mask";
+import { IMaskInput, type IMaskInputProps } from "react-imask";
+
+type Mask = IMaskInputProps<HTMLInputElement>["mask"];
 
 type TextInputProps = {
   label?: string;
@@ -36,23 +39,25 @@ export const TextInput: FC<TextInputProps> = ({ label, isRequired, name, mask, d
         </Form.Label>
       )}
       {mask ? (
-        <>
-          <Controller
-            name={name}
-            control={control}
-            render={({ field }) => (
-              <MaskedInput
-                mask={mask}
-                id={name}
-                className={classNames("form-control", {
-                  "is-invalid": !!error,
-                })}
-                {...field}
-                placeholder={rest.placeholder}
-              />
-            )}
-          />
-        </>
+        <Controller
+          name={name}
+          control={control}
+          render={({ field }) => (
+            <IMaskInput
+              mask={mask}
+              id={name}
+              name={field.name}
+              value={field.value ?? ""}
+              onAccept={(value) => field.onChange(value)}
+              onBlur={field.onBlur}
+              inputRef={field.ref}
+              className={classNames("form-control", {
+                "is-invalid": !!error,
+              })}
+              placeholder={rest.placeholder}
+            />
+          )}
+        />
       ) : (
         <Form.Control
           // className="text-primary fw-semibold"

@@ -1,11 +1,7 @@
-FROM php:8.1-fpm-alpine
+FROM php:8.6-fpm-alpine
 
-RUN docker-php-ext-install pdo pdo_mysql sockets
-RUN curl -sS https://getcomposer.org/installer | php -- \
-    --install-dir=/usr/local/bin --filename=composer
-
-RUN apk update && apk add libpng-dev
-RUN docker-php-ext-install gd
+RUN apk add --no-cache libpng-dev linux-headers oniguruma-dev \
+    && docker-php-ext-install -j4 pdo_mysql sockets gd mbstring
 
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -15,4 +11,4 @@ COPY . .
 #RUN composer install
 
 #RUN composer dump-autoload
-RUN COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_VENDOR_DIR="/var/www/html" composer install
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install

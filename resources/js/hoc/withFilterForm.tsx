@@ -21,7 +21,7 @@ export function withFilterForm(Wrapper: FC<FilterWrapperProps>) {
     };
 
     return (
-      <Offcanvas show={show} onHide={close} placement="end">
+      <Offcanvas show={show} onHide={close} placement="end" style={{ maxWidth: "100vw" }}>
         <Offcanvas.Header closeButton>
           <Offcanvas.Title className="text-dark">Recherche avancée</Offcanvas.Title>
         </Offcanvas.Header>
@@ -44,10 +44,13 @@ export function withFilterForm(Wrapper: FC<FilterWrapperProps>) {
                         applyFiler();
                       }}
                       variant="outline-danger"
+                      style={{ minHeight: "44px" }}
                     >
                       Ré-initialiser
                     </Button>
-                    <Button onClick={methods.handleSubmit(onSubmit)}>Appliquer</Button>
+                    <Button onClick={methods.handleSubmit(onSubmit)} style={{ minHeight: "44px" }}>
+                      Appliquer
+                    </Button>
                   </div>
                 </Col>
               </Row>

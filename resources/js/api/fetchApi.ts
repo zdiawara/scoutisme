@@ -44,7 +44,7 @@ function buildErrors(status: number, data?: any) {
 export interface RequestData {
   url: string;
   options: RequestInit;
-  type?: "json" | "blob";
+  type?: "json" | "blob" | "formData";
 }
 
 const buildOptions = (options: RequestInit, type?: string) => {
@@ -72,6 +72,7 @@ export const fetchApi = async <T>(requestData: RequestData): Promise<T> => {
 
     switch (requestData.type) {
       case "json":
+      case "formData":
         data = isJson(response) ? await response.json() : {};
         break;
       default:
@@ -80,7 +81,7 @@ export const fetchApi = async <T>(requestData: RequestData): Promise<T> => {
     }
 
     if (response.ok) {
-      if (requestData.type === "json") return data as T;
+      if (requestData.type === "json" || requestData.type === "formData") return data as T;
       return response as any;
     }
     if ([401].includes(response.status)) {

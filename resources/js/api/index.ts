@@ -7,7 +7,7 @@ import {
   PersonneResource,
 } from "types/personne.type";
 import { CrudService } from "./crudService";
-import { requestDelete, requestGet, requestPost, requestPut } from "./request";
+import { requestDelete, requestGet, requestPost, requestPostFormData, requestPut } from "./request";
 import { RequestParam } from "types/request.type";
 import { requestParams } from "utils/functions";
 import { UserData } from "pages/auth/Login";
@@ -148,7 +148,12 @@ export const attributionApi = new AttributionApi("attributions");
 class GenreApi extends CrudService {}
 export const genreApi = new GenreApi("genres");
 
-class MessageApi extends CrudService {}
+class MessageApi extends CrudService {
+  public async createWithAttachments<T>(body: FormData) {
+    const { data } = await requestPostFormData<{ data: T }>(this.base, body);
+    return data;
+  }
+}
 export const messageApi = new MessageApi("messages");
 
 class InstanceApi extends CrudService {}

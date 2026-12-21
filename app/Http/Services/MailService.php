@@ -5,9 +5,12 @@ namespace App\Http\Services;
 use App\Jobs\SendMessageEmail;
 use App\Models\Message;
 use App\Models\MessageDelivery;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 class MailService
 {
@@ -88,12 +91,32 @@ class MailService
     public function send(MessageDelivery $delivery): void
     {
         $message = $delivery->message;
+        $attachments = $message->attachments ?? [];
 
-        Mail::html($message->contenu, function (\Illuminate\Mail\Message $mail) use ($delivery, $message) {
+        Mail::html($message->contenu, function (\Illuminate\Mail\Message $mail) use ($delivery, $message, $attachments) {
+            $disk = Storage::disk('local');
+
             $mail
                 ->from(config('mail.from.address'), config('mail.from.name'))
                 ->to($delivery->recipient_email, $delivery->recipient_name)
                 ->subject($message->objet);
+
+            foreach ($attachments as $attachment) {
+                $path = $attachment['path'] ?? null;
+
+                if (! is_string($path) || ! $disk->exists($path)) {
+                    throw new RuntimeException('Une pièce jointe du courriel est introuvable.');
+                }
+
+                if (! $disk instanceof FilesystemAdapter) {
+                    throw new RuntimeException('Le disque de stockage des pièces jointes doit être local.');
+                }
+
+                $mail->attach($disk->path($path), [
+                    'as' => $attachment['name'] ?? 'piece-jointe',
+                    'mime' => $attachment['mime'] ?? 'application/octet-stream',
+                ]);
+            }
         });
     }
 }

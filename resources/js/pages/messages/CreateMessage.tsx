@@ -6,9 +6,9 @@ import { notifier } from "utils/notification";
 
 const CreateMessage: FC = () => {
   const create = async (input: Parameters<typeof messageConverter.toBody>[0]) => {
-    const message = await messageApi.create<{
+    const message = await messageApi.createWithAttachments<{
       delivery_summary: { total: number; queued: number; sent: number; failed: number };
-    }>(messageConverter.toBody(input));
+    }>(messageConverter.toFormData(input));
     const delivery = message?.delivery_summary;
 
     if (!delivery) {

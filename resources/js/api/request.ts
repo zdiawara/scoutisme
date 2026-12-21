@@ -55,6 +55,15 @@ export const requestPost = async <T>(url: string, body?: object, auth = true) =>
   return requestJson<T>(url, { method: "POST", body: JSON.stringify(body || {}) }, auth);
 };
 
+export const requestPostFormData = async <T>(url: string, body: FormData, auth = true) => {
+  const params: RequestData = {
+    url: `${baseApi}/${url}`,
+    options: { method: "POST", body },
+    type: "formData",
+  };
+  return fetchApi<T>(params).catch(dispatchError);
+};
+
 export const requestDelete = async (url: string, body?: object) => {
   return requestJson(url, {
     method: "DELETE",

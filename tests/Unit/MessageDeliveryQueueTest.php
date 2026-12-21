@@ -4,17 +4,23 @@ namespace Tests\Unit;
 
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Services\MailService;
+use App\Http\Services\MessageService;
 use App\Jobs\SendMessageEmail;
 use App\Models\Message;
 use App\Models\MessageDelivery;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\Message as LaravelMailMessage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
 class MessageDeliveryQueueTest extends TestCase
@@ -36,6 +42,7 @@ class MessageDeliveryQueueTest extends TestCase
             $table->longText('contenu');
             $table->json('destinataires')->nullable();
             $table->json('critere')->nullable();
+            $table->json('attachments')->nullable();
             $table->timestamps();
             $table->uuid('created_by')->nullable();
         });
@@ -150,6 +157,113 @@ class MessageDeliveryQueueTest extends TestCase
             'sent' => 1,
             'failed' => 1,
         ], $data['delivery_summary']);
+    }
+
+    public function test_it_stores_attachments_privately_and_queues_the_campaign(): void
+    {
+        Storage::fake('local');
+        $request = Request::create('/api/messages', 'POST', [
+            'objet' => 'Document',
+            'contenu' => '<p>Veuillez trouver le document ci-joint.</p>',
+            'critere' => json_encode(['mode' => 'all', 'value' => []]),
+        ], [], [
+            'attachments' => [
+                UploadedFile::fake()->createWithContent('notice.exe', 'test content'),
+            ],
+        ]);
+        $messageService = Mockery::mock(MessageService::class);
+        $messageService->shouldReceive('createFromCriteres')
+            ->once()
+            ->with(Mockery::on(fn (array $body) => is_array($body['critere']) && ! isset($body['attachments'])))
+            ->andReturnUsing(fn (array $body) => $this->createMessage([]));
+        $mailService = Mockery::mock(MailService::class);
+        $mailService->shouldReceive('queueCampaign')
+            ->once()
+            ->andReturn(['total' => 1, 'queued' => 1, 'sent' => 0, 'failed' => 0]);
+
+        $response = (new MessageController)->store($request, $messageService, $mailService);
+        $message = Message::findOrFail($response['data']->id);
+
+        $this->assertCount(1, $message->attachments);
+        $this->assertSame('notice.exe', $message->attachments[0]['name']);
+        Storage::disk('local')->assertExists($message->attachments[0]['path']);
+        $this->assertArrayNotHasKey('attachments', $message->toArray());
+    }
+
+    public function test_it_rejects_more_than_five_attachments(): void
+    {
+        $files = array_map(
+            fn (int $index) => UploadedFile::fake()->create("file-{$index}.bin", 1),
+            range(1, 6)
+        );
+        $request = Request::create('/api/messages', 'POST', [
+            'objet' => 'Document',
+            'contenu' => 'Contenu',
+            'critere' => json_encode(['mode' => 'all', 'value' => []]),
+        ], [], ['attachments' => $files]);
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        (new MessageController)->store(
+            $request,
+            Mockery::mock(MessageService::class),
+            Mockery::mock(MailService::class)
+        );
+    }
+
+    public function test_it_rejects_attachments_larger_than_ten_megabytes(): void
+    {
+        $request = Request::create('/api/messages', 'POST', [
+            'objet' => 'Document',
+            'contenu' => 'Contenu',
+            'critere' => json_encode(['mode' => 'all', 'value' => []]),
+        ], [], [
+            'attachments' => [
+                UploadedFile::fake()->create('large.bin', 10241),
+            ],
+        ]);
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        (new MessageController)->store(
+            $request,
+            Mockery::mock(MessageService::class),
+            Mockery::mock(MailService::class)
+        );
+    }
+
+    public function test_mail_delivery_attaches_the_message_files(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('message-attachments/notice.bin', 'test content');
+
+        $message = $this->createMessage([]);
+        $attachments = [[
+            'path' => 'message-attachments/notice.bin',
+            'name' => 'notice.bin',
+            'mime' => 'application/octet-stream',
+        ]];
+        DB::table('messages')
+            ->where('id', $message->id)
+            ->update(['attachments' => json_encode($attachments, JSON_THROW_ON_ERROR)]);
+        $delivery = MessageDelivery::create([
+            'message_id' => $message->id,
+            'recipient_email' => 'recipient@example.test',
+            'status' => 'queued',
+        ]);
+
+        Mail::shouldReceive('html')
+            ->once()
+            ->withArgs(function (string $content, callable $callback): bool {
+                $mail = new LaravelMailMessage(new Email);
+                $callback($mail);
+                $attachments = $mail->getSymfonyMessage()->getAttachments();
+
+                $this->assertCount(1, $attachments);
+                $this->assertSame('notice.bin', $attachments[0]->getFilename());
+
+                return true;
+            });
+
+        (new MailService)->send($delivery);
     }
 
     private function createMessage(array $recipients): Message

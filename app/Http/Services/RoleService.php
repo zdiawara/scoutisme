@@ -43,9 +43,9 @@ class RoleService
     {
         $role->update($body);
 
-        $fonctionnalites = collect($body['fonctionnalites']);
+        $fonctionnalites = collect($body['fonctionnalites'] ?? []);
 
-        if ($fonctionnalites->isNotEmpty()) {
+        if (array_key_exists('fonctionnalites', $body)) {
             Habilitation::where('role_id', $role->id)
                 ->delete();
             $fonctionnalites->each(function ($fonctionnaliteId) use ($role) {

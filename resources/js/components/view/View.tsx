@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { FC, ReactNode } from "react";
-import { Badge, ListGroup, Stack } from "react-bootstrap";
+import { Badge, ListGroup } from "react-bootstrap";
 
 type EmptyProps = {
   label?: string;
@@ -35,14 +35,20 @@ type HeaderProps = {
 };
 const Header: FC<HeaderProps> = ({ label, description, icon, right, className = "shadow-sm p-2" }) => {
   return (
-    <Stack direction="horizontal" className={`text-primary ${className}`}>
-      {icon && <i className={`me-1 fs-3 align-self-start ${icon}`}></i>}
-      <Stack>
-        <div className={`fs-3 text-black fw-semibold`}>{label}</div>
-        {description && <div className="text-black">{description}</div>}
-      </Stack>
-      <div className="ms-auto align-self-start">{right}</div>
-    </Stack>
+    <div className={`d-flex flex-column flex-sm-row align-items-start gap-2 text-primary ${className}`}>
+      <div className="d-flex align-items-start flex-grow-1">
+        {icon && <i className={`me-1 fs-3 ${icon}`}></i>}
+        <div>
+          <div className="fs-3 text-black fw-semibold text-break">{label}</div>
+          {description && <div className="text-black">{description}</div>}
+        </div>
+      </div>
+      {right && (
+        <div className="d-flex flex-wrap gap-2 ms-sm-auto align-self-start">
+          {right}
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -62,7 +68,7 @@ type ToolbarProps = {
 };
 const Toolbar: FC<ToolbarProps> = ({ label, children, icon, right }) => {
   return (
-    <ListGroup.Item className="d-flex align-items-center bg-gray-100">
+    <ListGroup.Item className="d-flex flex-wrap align-items-center gap-2 bg-gray-100">
       {(label || icon) && (
         <div>
           {icon}
@@ -70,7 +76,7 @@ const Toolbar: FC<ToolbarProps> = ({ label, children, icon, right }) => {
         </div>
       )}
       {children}
-      {right && <div className="ms-auto d-block align-self-start">{right}</div>}
+      {right && <div className="ms-sm-auto d-block align-self-start">{right}</div>}
     </ListGroup.Item>
   );
 };

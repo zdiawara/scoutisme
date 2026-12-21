@@ -1,6 +1,6 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { FC, ReactNode, useState } from "react";
-import { Alert, Button, Form, Stack } from "react-bootstrap";
+import { Alert, Button, Form } from "react-bootstrap";
 import { FormProvider, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { notifier } from "utils/notification";
@@ -111,14 +111,12 @@ export function withForm(Wrapper: FC<WrapperProps>, schema?: AnyObjectSchema) {
     };
 
     const renderButtonsActions = () => (
-      <Stack direction="horizontal" className="mt-3">
-        <div className="ms-auto">
-          <Button variant="outline-primary" className="me-1" onClick={goBack || _goBack}>
-            Annuler
-          </Button>
-          <Button onClick={methods.handleSubmit(onSubmit, onError)}>Enregistrer</Button>
-        </div>
-      </Stack>
+      <div className="d-flex flex-column flex-sm-row justify-content-sm-end gap-2 mt-3">
+        <Button variant="outline-primary" onClick={goBack || _goBack}>
+          Annuler
+        </Button>
+        <Button onClick={methods.handleSubmit(onSubmit, onError)}>Enregistrer</Button>
+      </div>
     );
 
     const renderGeneralError = () =>

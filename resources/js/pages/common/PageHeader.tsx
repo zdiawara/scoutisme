@@ -22,17 +22,17 @@ const Header: FC<HeaderProps & HeaderLeftProps> = ({
   className = "",
 }) => {
   return (
-    <div className={`d-flex align-items-center ${className}`}>
-      <div className="d-flex align-items-start">
+    <div className={`d-flex flex-column flex-sm-row align-items-start gap-2 ${className}`}>
+      <div className="d-flex align-items-start flex-grow-1">
         {left}
         {title && (
           <div className="ms-0">
-            <div className="m-0 h3 fw-normal text-primary">{title}</div>
+            <div className="m-0 h3 fw-normal text-primary text-break">{title}</div>
             <div className="text-primary">{subtitle}</div>
           </div>
         )}
       </div>
-      <div className="ms-auto">{right}</div>
+      {right && <div className="d-flex flex-wrap gap-2 ms-sm-auto">{right}</div>}
     </div>
   );
 };

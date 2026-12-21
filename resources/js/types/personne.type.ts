@@ -44,6 +44,17 @@ export type PersonneResource = {
   etatCotisation: string;
 };
 
+export type SanctionResource = {
+  id: string;
+  personne_id: string;
+  type: string;
+  type_label: string;
+  motif: string;
+  date_sanction: string;
+  date_fin?: string | null;
+  observations?: string | null;
+};
+
 export type PersonneSansFonctionResource = {
   id: string;
   nom: string;

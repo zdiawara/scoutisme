@@ -9,12 +9,20 @@ use App\Http\Services\MessageService;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class MessageController extends Controller
 {
+    private const MAX_ATTACHMENTS = 5;
+
+    private const MAX_ATTACHMENT_SIZE_KB = 10240;
+
     /**
      * Display a listing of the resource.
      */
@@ -23,7 +31,7 @@ class MessageController extends Controller
         $query = Message::where('created_by', Auth::user()->id);
 
         if ($request->has('search')) {
-            $query->where('objet', 'LIKE', "%" . $request->get('search') . "%");
+            $query->where('objet', 'LIKE', '%'.$request->get('search').'%');
         }
 
         $result = $this->addPaging($request, $query);
@@ -51,7 +59,76 @@ class MessageController extends Controller
      */
     public function store(Request $request, MessageService $messageService, MailService $mailService)
     {
-        $message = DB::transaction(fn () => $messageService->createFromCriteres($request->all()));
+        $request->validate([
+            'objet' => ['required', 'string', 'max:255'],
+            'contenu' => ['required', 'string'],
+            'critere' => ['required'],
+            'attachments' => ['sometimes', 'array', 'max:'.self::MAX_ATTACHMENTS],
+            'attachments.*' => ['file', 'max:'.self::MAX_ATTACHMENT_SIZE_KB],
+        ]);
+
+        $body = $request->except('attachments');
+        $criteria = $body['critere'];
+
+        if (is_string($criteria)) {
+            try {
+                $criteria = json_decode($criteria, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                throw ValidationException::withMessages([
+                    'critere' => 'Les critères de destinataires sont invalides.',
+                ]);
+            }
+        }
+
+        if (! is_array($criteria)) {
+            throw ValidationException::withMessages([
+                'critere' => 'Les critères de destinataires sont invalides.',
+            ]);
+        }
+
+        $body['critere'] = $criteria;
+        $storedPaths = [];
+
+        try {
+            $attachments = collect($request->file('attachments', []))
+                ->map(function (UploadedFile $file) use (&$storedPaths): array {
+                    $path = $file->store('message-attachments', 'local');
+
+                    if (! is_string($path)) {
+                        throw new \RuntimeException('Impossible d’enregistrer une pièce jointe.');
+                    }
+
+                    $storedPaths[] = $path;
+                    $originalName = basename(str_replace('\\', '/', $file->getClientOriginalName()));
+                    $name = preg_replace('/[\x00-\x1F\x7F]/u', '', $originalName);
+
+                    return [
+                        'path' => $path,
+                        'name' => $name !== '' ? $name : 'piece-jointe',
+                        'mime' => $file->getMimeType() ?: 'application/octet-stream',
+                    ];
+                })
+                ->values()
+                ->all();
+
+            $message = DB::transaction(function () use ($body, $attachments, $messageService) {
+                $message = $messageService->createFromCriteres($body);
+
+                if ($attachments !== []) {
+                    DB::table('messages')
+                        ->where('id', $message->id)
+                        ->update(['attachments' => json_encode($attachments, JSON_THROW_ON_ERROR)]);
+                    $message->setAttribute('attachments', $attachments);
+                }
+
+                return $message;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($storedPaths);
+
+            throw $exception;
+        }
+
         $deliverySummary = $mailService->queueCampaign($message);
         $message->setAttribute('delivery_summary', $deliverySummary);
 

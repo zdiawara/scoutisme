@@ -136,6 +136,8 @@ php artisan queue:work database --queue=default --tries=3 --timeout=60
 
 Ouvrir **http://localhost:8000**. Vite utilise le port **4000** pour les ressources et le rechargement à chaud ; l’application se consulte sur le port Laravel. Les requêtes frontend utilisent des chemins relatifs, notamment `/api`.
 
+Les courriels acceptent jusqu’à cinq pièces jointes de tout format, avec une limite de 10 Mo par fichier. Elles sont conservées sur le disque local privé (`storage/app/message-attachments`) pour rester accessibles aux tâches de la file et à leurs reprises. En production, le serveur web et les workers doivent partager ce stockage persistant.
+
 | Service | Adresse |
 | --- | --- |
 | Application | http://localhost:8000 |

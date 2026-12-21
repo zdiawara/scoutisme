@@ -12,16 +12,22 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Message extends Model
 {
-    use HasUuids, Filterable, Audit, LogsActivity;
+    use Audit, Filterable, HasUuids, LogsActivity;
 
     protected $fillable = [
         'objet',
         'contenu',
         'destinataires',
-        'critere'
+        'critere',
     ];
 
-    protected $casts = ['destinataires' => 'array', 'critere' => 'array'];
+    protected $hidden = ['attachments'];
+
+    protected $casts = [
+        'destinataires' => 'array',
+        'critere' => 'array',
+        'attachments' => 'array',
+    ];
 
     public function createdBy()
     {
@@ -40,12 +46,13 @@ class Message extends Model
             ->logOnlyDirty()
             ->useLogName('message')
             ->setDescriptionForEvent(function (string $eventName) {
-                if ($eventName === "updated") {
-                    return "Message " . $this->objet . " modifié";
+                if ($eventName === 'updated') {
+                    return 'Message '.$this->objet.' modifié';
                 }
-                if ($eventName === "created") {
-                    return "Message " . $this->objet . " crée";
+                if ($eventName === 'created') {
+                    return 'Message '.$this->objet.' crée';
                 }
+
                 return "Message {$eventName}";
             });
     }

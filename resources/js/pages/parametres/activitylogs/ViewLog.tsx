@@ -10,6 +10,11 @@ import { QUERY_KEY } from "utils/constants";
 import { DateFormater } from "utils/DateUtils";
 import { formatActivityDescription } from "./activityLogUtils";
 
+const LOG_NAME: Partial<Record<string, string>> = {
+  organisation: "Structure/Organe",
+  typeOrganisation: "Type de structure/organe",
+};
+
 const ViewLog: FC = () => {
   const logId = useParams().id!;
 
@@ -22,12 +27,7 @@ const ViewLog: FC = () => {
     return <span>chargement ...</span>;
   }
 
-  const logName =
-    log.log_name === "organisation"
-      ? "Structure/Organe"
-      : log.log_name === "typeOrganisation"
-      ? "Type de structure/organe"
-      : log.log_name;
+  const logName = LOG_NAME[log.log_name] ?? log.log_name;
 
   return (
     <>

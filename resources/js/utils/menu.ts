@@ -15,7 +15,7 @@ const MON_PROFIL = {
 
 const MON_ORGANISATION = {
   code: "organisation",
-  label: "Ma structure ou mon organe",
+  label: "Ma structure/organe",
   url: LINKS.organisation.base,
   Icon: Icon.Building,
 };

@@ -18,7 +18,7 @@ Laravel et React sont regroupés dans ce dépôt. Laravel sert l’application e
 
 | Outil | Version / usage dans le dépôt |
 | --- | --- |
-| PHP | 8.1 ou 8.2 avec le `composer.lock` actuel. `composer.json` déclare `^8.1`, mais `lcobucci/clock` verrouillé limite PHP à ces deux versions. |
+| PHP | 8.3 minimum ; les tests automatisés couvrent PHP 8.3 et 8.5. |
 | Composer | 2, pour les dépendances PHP |
 | Node.js et npm | La CI utilise Node.js 20 ; les dépendances frontend sont verrouillées dans `package-lock.json`. |
 | MySQL | 8.0, comme dans Docker Compose. Les migrations utilisent des fonctions, triggers, requêtes récursives et opérations JSON propres à MySQL. |
@@ -160,9 +160,9 @@ Le fichier [docker-compose.yaml](docker-compose.yaml) définit trois services :
 | --- | --- | --- |
 | `scoutisme_db` | MySQL 8.0, base `scoutisme`, utilisateur `root` sans mot de passe | `3320` → `3306` |
 | `scoutisme_mailpit` | Capture des courriels SMTP et interface de consultation | `1025` et `8025` |
-| `scoutisme_server` | Serveur Laravel, PHP 8.1 | `9025` → `8000` |
+| `scoutisme_server` | Serveur Laravel, PHP 8.3 | `9025` → `8000` |
 
-Le parcours précédent utilise uniquement les services MySQL et Mailpit. Le service PHP existant demande une remise au point avant de constituer un parcours entièrement conteneurisé : le [Dockerfile](Dockerfile) définit `COMPOSER_VENDOR_DIR=/var/www/html` alors que l’application charge `vendor/autoload.php`, et le montage du dépôt masque les fichiers installés dans l’image. Node.js et Vite ne sont pas fournis par ce service.
+Le parcours précédent utilise uniquement les services MySQL et Mailpit. Le service PHP existant ne constitue pas encore un parcours entièrement conteneurisé : le montage du dépôt masque les dépendances installées dans l’image, et Node.js et Vite ne sont pas fournis par ce service.
 
 Si vous adaptez ce service PHP, les adresses depuis le conteneur sont `DB_HOST=scoutisme_db`, `DB_PORT=3306` et `MAIL_HOST=scoutisme_mailpit`. L’URL publique devient `http://localhost:9025` ; adapter aussi `APP_URL`, `FRONTEND_URL` et `SANCTUM_STATEFUL_DOMAINS`.
 

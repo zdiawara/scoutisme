@@ -5,6 +5,7 @@ import {
   PaiementResource,
   PersonneCarte,
   PersonneResource,
+  SanctionResource,
 } from "types/personne.type";
 import { CrudService } from "./crudService";
 import { requestDelete, requestGet, requestPost, requestPut } from "./request";
@@ -59,6 +60,18 @@ class PersonneApi extends CrudService {
       `${this.base}/${personneId}/cotisations${requestParams({ annee })}`
     );
     return response;
+  }
+
+  public async findSanctions(personneId: string) {
+    return requestGet<{ data: SanctionResource[] }>(`${this.base}/${personneId}/sanctions`);
+  }
+
+  public async createSanction(personneId: string, body: Omit<SanctionResource, "id" | "personne_id" | "type_label">) {
+    return requestPost<{ data: SanctionResource }>(`${this.base}/${personneId}/sanctions`, body);
+  }
+
+  public async deleteSanction(personneId: string, sanctionId: string) {
+    return requestDelete(`${this.base}/${personneId}/sanctions/${sanctionId}`);
   }
 
   public async envoyerMail(body: any, params?: RequestParam) {

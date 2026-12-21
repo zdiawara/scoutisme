@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\PersonneController;
 use App\Http\Controllers\Api\PersonneStatController;
 use App\Http\Controllers\Api\RefFormationController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SanctionController;
 use App\Http\Controllers\Api\TransfertController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,10 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::post('/personnes/mails', [PersonneController::class, 'envoyerMail']);
     Route::post('/personnes/{personne}/attributions', [PersonneController::class, 'createAttribution']);
     Route::get('/personnes/{personne}/attributions', [PersonneController::class, 'readAttributions']);
+    Route::get('/personnes/{personne}/sanctions', [SanctionController::class, 'index']);
+    Route::post('/personnes/{personne}/sanctions', [SanctionController::class, 'store']);
+    Route::put('/personnes/{personne}/sanctions/{sanction}', [SanctionController::class, 'update']);
+    Route::delete('/personnes/{personne}/sanctions/{sanction}', [SanctionController::class, 'destroy']);
     Route::delete('/personnes/{personne}/attributions', [PersonneController::class, 'deleteAttribution']);
     Route::put('/personnes/{personne}/cloturer_attributions', [PersonneController::class, 'cloturerAttribution']);
 

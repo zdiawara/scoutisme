@@ -73,6 +73,11 @@ class Personne extends Model
         return $this->hasMany(Attribution::class);
     }
 
+    public function sanctions(): HasMany
+    {
+        return $this->hasMany(Sanction::class);
+    }
+
     public function modelFilter()
     {
         return $this->provideFilter(PersonneFilter::class);

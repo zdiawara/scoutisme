@@ -17,6 +17,7 @@ import { Header } from "layout/Header";
 import { ConsulterPersonneActions } from "../consultation/action";
 import { PersonneUtils } from "utils/PersonneUtils";
 import { PersonneFormation } from "../consultation/profil/formation/PersonneFormation";
+import { PersonneSanctions } from "../consultation/sanctions/PersonneSanctions";
 
 type PersonneProps = {
   personneId: string;
@@ -81,6 +82,12 @@ export const Personne: FC<PersonneProps> = ({ personneId, title }) => {
         visible: true,
       },
       {
+        label: "Sanctions",
+        code: "sanctions",
+        Icon: Icon.ExclamationTriangle,
+        visible: personne?.type === "scout" && protection.personne.scouts.consulter,
+      },
+      {
         label: "Cotisations",
         code: "cotisations",
         Icon: Icon.Bank2,
@@ -115,6 +122,8 @@ export const Personne: FC<PersonneProps> = ({ personneId, title }) => {
         return <PersonneCotisation personne={personne} />;
       case "formations":
         return <PersonneFormation personne={personne} formations={personne.formations || []} />;
+      case "sanctions":
+        return <PersonneSanctions personne={personne} />;
       default:
         return <PersonneProfil personne={personne} />;
     }

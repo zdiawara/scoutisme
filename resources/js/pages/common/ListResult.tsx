@@ -39,36 +39,38 @@ type TableProps<T> = {
 function Table<T>({ columns, data, hover = false, headerClassName }: TableProps<T>) {
   return (
     <>
-      <BsTable hover={hover} striped className="table-centered">
-        <thead className={`text-black ${headerClassName}`}>
-          <tr>
-            {columns.map((col) => (
-              <th key={col.name} className={col.headClassName}>
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.length ? (
-            data.map((item, i) => (
-              <tr key={i}>
-                {columns.map((column, j) => {
-                  const { Cell, name } = column;
-                  const d = item as Record<string, any>;
-                  return <td key={name}>{Cell ? Cell(item, i) : d[name]}</td>;
-                })}
-              </tr>
-            ))
-          ) : (
+      <div className="table-responsive">
+        <BsTable hover={hover} striped className="table-centered">
+          <thead className={`text-black ${headerClassName}`}>
             <tr>
-              <td colSpan={columns.length} className="text-center">
-                Aucune donnée à afficher
-              </td>
+              {columns.map((col) => (
+                <th key={col.name} className={col.headClassName}>
+                  {col.label}
+                </th>
+              ))}
             </tr>
-          )}
-        </tbody>
-      </BsTable>
+          </thead>
+          <tbody>
+            {data.length ? (
+              data.map((item, i) => (
+                <tr key={i}>
+                  {columns.map((column) => {
+                    const { Cell, name } = column;
+                    const d = item as Record<string, any>;
+                    return <td key={name}>{Cell ? Cell(item, i) : d[name]}</td>;
+                  })}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={columns.length} className="text-center">
+                  Aucune donnée à afficher
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </BsTable>
+      </div>
     </>
   );
 }
@@ -127,7 +129,7 @@ const Paginate: FC<PaginateProps> = ({ pageCount, pageActive, total, onPageChang
             nextLinkClassName="page-link"
             breakClassName="page-item"
             breakLinkClassName="page-link"
-            containerClassName="pagination pagination-rounded m-0 mx-auto"
+            containerClassName="pagination pagination-rounded flex-wrap justify-content-center m-0 mx-auto"
             activeClassName="active"
           />
         </>
